@@ -195,6 +195,10 @@ Start from [examples/nist-strd/truth.toml](examples/nist-strd/truth.toml), which
 3. the pipeline as a list of steps, each a command and the file it writes. The last one writes a JSON
    object with an answer per case.
 
+**Treat a declaration like a Makefile.** `measure` and `break` run the commands it names, and `check`
+runs its version commands under `[bind.tools]`. Read one you did not write before you use it. `fetch`
+runs none of them, and writes only inside the declaration's folder.
+
 Exit status: 0, nothing wrong was found; 1, an error, a stale report or an unnoticed cut was found;
 2, the tool could not tell, which includes a pipeline that failed and a run that measured no class.
 

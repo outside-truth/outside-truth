@@ -63,6 +63,9 @@ def fetch(args: argparse.Namespace) -> int:
             continue
         if not f.url.startswith("https://"):
             raise TruthError(f"{f.path}: only https is fetched, not {f.url}")
+        # A declaration may be someone else's, and a link in it must not lead the write elsewhere.
+        if not path.resolve().is_relative_to(declaration.root):
+            raise TruthError(f"{f.path} is outside the declaration's folder, through a link")
         path.parent.mkdir(parents=True, exist_ok=True)
         part = path.with_name(path.name + ".part")
         # NIST refuses urllib's default name, so the request gives this tool's own.
@@ -148,7 +151,7 @@ def main(argv: list[str] | None = None) -> int:
         ("fetch", fetch, "download the truth's files and check their sha256"),
         ("measure", measure, "run the pipeline on the truth and count errors per class"),
         ("break", break_, "cut each step's output short and see whether the pipeline notices"),
-        ("check", check, "say whether a report still holds for what is here now"),
+        ("check", check, "say whether a report still holds; runs the declared version commands"),
     ]:
         command = commands.add_parser(name, help=text, description=text)
         command.set_defaults(run=run)

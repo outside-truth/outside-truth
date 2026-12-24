@@ -4,6 +4,7 @@ An unknown key is refused. A misspelt `held_out` that is silently ignored would 
 that were meant to be kept back.
 """
 
+import os.path
 import re
 import tomllib
 from dataclasses import dataclass
@@ -167,6 +168,9 @@ def load(path: Path) -> Declaration:
     for f in files:
         if not re.fullmatch(r"[0-9a-f]{64}", f.sha256):
             raise DeclarationError(f"[[truth.file]] {f.path}: sha256 must be 64 hex digits")
+        place = os.path.normpath(os.path.join(truth["directory"], f.path))
+        if os.path.isabs(place) or place.split(os.sep)[0] == os.pardir:
+            raise DeclarationError(f"[[truth.file]] {f.path} is outside the declaration's folder")
     compare = _take(
         top["compare"],
         "[compare]",
