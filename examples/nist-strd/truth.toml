@@ -1,0 +1,99 @@
+# What this example checks, against what, and where that check stops.
+# `{python}` is the interpreter that runs outside-truth. The other names in braces are folders and
+# files that a run fills in.
+
+[truth]
+name = "NIST Statistical Reference Datasets (StRD)"
+source = "https://www.itl.nist.gov/div898/strd/"
+version = "SRD 140, data last updated 2003"
+established_by = "NIST's Statistical Engineering Division and Mathematical and Computational Sciences Division"
+does_not_cover = [
+  "missing values, weights, or input that is not a clean column of numbers",
+  "any dataset but these three: NIST itself says that passing its datasets does not imply the same for yours",
+  "NIST's analysis of variance table for Longley, which this example does not read",
+]
+directory = "data"
+# Splits NIST's files into the certified answers ({cases}) and the bare data ({inputs}).
+read = ["{python}", "read_strd.py", "{truth}", "{cases}", "{inputs}"]
+
+[[truth.file]]
+path = "PiDigits.dat"
+url = "https://www.itl.nist.gov/div898/strd/univ/data/PiDigits.dat"
+sha256 = "e9421a2f4c0a31c505099332b4d22e507e808953c3c57bddae9226f25587d7d2"
+
+[[truth.file]]
+path = "NumAcc4.dat"
+url = "https://www.itl.nist.gov/div898/strd/univ/data/NumAcc4.dat"
+sha256 = "ca310dc767f5130f980f8280bbe69e26ba414a4d85a89fc11b6c767b828e5fe4"
+
+[[truth.file]]
+path = "Longley.dat"
+url = "https://www.itl.nist.gov/div898/strd/lls/data/LINKS/DATA/Longley.dat"
+sha256 = "fc4b0c824f8f0b834eb8e7d1c4c7e0b3cebdd7987bcb085e8f5e1007582480ea"
+
+[held_out]
+match = ["longley.*"]
+reason = "The regression is not to be tuned on the one dataset that can judge it."
+
+[compare]
+# Six significant digits. NumAcc4's values cannot be stored exactly in double precision, so about
+# eight digits of its standard deviation are the most that a sound routine can reach.
+relative_tolerance = 1e-6
+
+[measure]
+minimum_cases = 5
+
+[[class]]
+name = "mean, deviation, autocorrelation"
+match = ["pidigits.*", "numacc4.*"]
+
+[[class]]
+name = "regression coefficients"
+match = ["longley.coefficient.*"]
+
+[[class]]
+name = "regression standard errors"
+match = ["longley.standard_error.*"]
+
+[[class]]
+name = "regression fit"
+match = ["longley.residual_sd", "longley.r_squared"]
+
+[bind]
+# Files that a command names are bound without being listed.
+files = ["pipeline/*.py"]
+
+[bind.tools]
+python = ["{python}", "--version"]
+
+[[pipeline.sound.step]]
+name = "tidy"
+command = ["{python}", "pipeline/tidy.py", "{inputs}", "{work}/table.csv"]
+output = "{work}/table.csv"
+
+[[pipeline.sound.step]]
+name = "summarise"
+command = ["{python}", "pipeline/summarise.py", "{work}/table.csv", "{results}"]
+output = "{results}"
+
+# PLANTED FAULT: the standard deviation is computed by an unstable formula.
+[[pipeline.planted-variance.step]]
+name = "tidy"
+command = ["{python}", "pipeline/tidy.py", "{inputs}", "{work}/table.csv"]
+output = "{work}/table.csv"
+
+[[pipeline.planted-variance.step]]
+name = "summarise"
+command = ["{python}", "pipeline/summarise.py", "{work}/table.csv", "{results}", "--planted-variance"]
+output = "{results}"
+
+# PLANTED FAULT: the second step does not check that the first one's table is whole.
+[[pipeline.planted-no-end-check.step]]
+name = "tidy"
+command = ["{python}", "pipeline/tidy.py", "{inputs}", "{work}/table.csv"]
+output = "{work}/table.csv"
+
+[[pipeline.planted-no-end-check.step]]
+name = "summarise"
+command = ["{python}", "pipeline/summarise.py", "{work}/table.csv", "{results}", "--planted-no-end-check"]
+output = "{results}"
