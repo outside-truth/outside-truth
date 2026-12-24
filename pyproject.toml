@@ -1,0 +1,33 @@
+[project]
+name = "outside-truth"
+version = "0.0.1"
+description = "Early prototype: measure a pipeline against a truth that neither its author nor a coding agent wrote."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Mikhail Nezhinsky" }]
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+outside-truth = "outside_truth.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.12"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/outside_truth"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "examples"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
