@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="232" viewBox="0 0 560 232" role="img">
+  <title>blessed 1.52.0 passed its own colour tests. Against published pairs of colours it is wrong on 6 of 6 and 10 of 10, in the two classes measured.</title>
+  <style>
+    text { font-family: -apple-system, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif }
+    .head { font-size: 23px; fill: #59636e }
+    .title { font-size: 25px; font-weight: 600; fill: #1f2328 }
+    .text { font-size: 23px; fill: #1f2328 }
+    .mark { fill: none; stroke: #ffffff; stroke-width: 4; stroke-linecap: round }
+  </style>
+  <rect x="1" y="1" width="558" height="230" rx="10" fill="#ffffff" stroke="#d1d9e0"/>
+  <text x="30" y="48" class="head">A real bug: blessed 1.52.0</text>
+  <circle cx="50" cy="104" r="20" fill="#0a8a1e"/>
+  <path d="M-9 1 L-3 7 L9 -6" transform="translate(50 104)" class="mark"/>
+  <text x="88" y="98" class="title">Its own colour tests</text>
+  <text x="88" y="128" class="text">passed</text>
+  <circle cx="50" cy="186" r="20" fill="#dc3c3d"/>
+  <path d="M-7 -7 L7 7 M7 -7 L-7 7" transform="translate(50 186)" class="mark"/>
+  <text x="88" y="180" class="title">Published pairs of colours</text>
+  <text x="88" y="210" class="text">wrong: 6 of 6 and 10 of 10, in two classes</text>
+</svg>

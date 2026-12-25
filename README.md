@@ -64,7 +64,7 @@ runtime dependencies. The examples:
 <!-- A third example gets its line here. -->
 
 The outputs on this page come from the commands beside them, on an Apple M4 Pro with macOS 27.3 and
-Python 3.14.7. A line with only `…` marks lines left out. The commands take less than TIME seconds in total
+Python 3.14.7. A line with only `…` marks lines left out. The commands take less than ten seconds in total
 there, once everything is downloaded.
 
 Download NIST's files first, from the repository's folder. If they are there already, the command says so:
