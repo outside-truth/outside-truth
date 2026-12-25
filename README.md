@@ -12,7 +12,8 @@ tests, passing tests show that the two agree, not that the result is right.
 **A real bug, found by others and now fixed.** [blessed](https://github.com/jquast/blessed) is a Python library
 for terminal programs, not research software. It computed the difference between two colours by a wrong formula,
 and its own tests passed. Against
-[pairs of colours with published differences](https://doi.org/10.1002/col.20070), this tool prints, in part:
+[pairs of colours with published differences](https://doi.org/10.1002/col.20070), this tool prints for release 1.52.0,
+in part:
 
 ```
 signed chroma and hue differences  6 of 6 wrong (100%), 95% interval 54% to 100%
