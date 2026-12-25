@@ -1,0 +1,26 @@
+# What pypums 0.3.1 runs with: the newest releases at the end of 14 March 2026, the day after 0.3.1
+# came out. Made with `uv pip compile --universal --python-version 3.14 --exclude-newer 2026-03-15`;
+# pypums itself is named in truth.toml.
+annotated-doc==0.0.4
+anyio==4.12.1
+certifi==2026.2.25
+click==8.3.1
+colorama==0.4.6 ; sys_platform == 'win32'
+h11==0.16.0
+httpcore==1.0.9
+httpx==0.28.1
+idna==3.11
+jellyfish==1.2.1
+markdown-it-py==4.0.0
+mdurl==0.1.2
+numpy==2.4.3
+pandas==3.0.1
+pyarrow==23.0.1
+pygments==2.19.2
+python-dateutil==2.9.0.post0
+rich==14.3.3
+shellingham==1.5.4
+six==1.17.0
+typer==0.24.1
+tzdata==2025.3 ; sys_platform == 'emscripten' or sys_platform == 'win32'
+us==3.2.0

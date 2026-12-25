@@ -1,0 +1,137 @@
+# What this example checks, against what, and where that check stops. See README.md beside it.
+# `{python}` is the interpreter that runs outside-truth. The other names in braces are folders and
+# files that a run fills in.
+#
+# The states, the characteristics, the classes, the tolerance and the recoding were written down
+# before the first run. The published table and the source of PyPUMS had been read by then.
+
+[truth]
+name = "PUMS Estimates for User Verification, 2024 ACS 1-year"
+source = "https://www.census.gov/programs-surveys/acs/microdata/documentation/2024.html"
+version = "2024 1-year; the page was last revised on 19 February 2026"
+established_by = "the US Census Bureau, which publishes the table so that users can check their own processing"
+does_not_cover = [
+  "anything but weighted totals: no means, medians, ratios, regressions or joined files",
+  "PyPUMS's download from the Census API, which needs a key: the files come from the Bureau's site",
+  "states other than Vermont and Wyoming, five-year files, and years other than 2024",
+  "how well the survey describes a state: the table says what the public records add up to",
+]
+directory = "data"
+# Splits off the expected answers ({cases}) from the microdata and the record counts ({inputs}).
+read = ["{python}", "read_pums.py", "{truth}", "{cases}", "{inputs}"]
+
+[[truth.file]]
+path = "pums_estimates_24.csv"
+url = "https://www2.census.gov/programs-surveys/acs/tech_docs/pums/estimates/pums_estimates_24.csv"
+sha256 = "cc27cc9a250802b173a4b3d0c53da6504881291779d9ccb1409b37f6a0922ae9"
+
+[[truth.file]]
+path = "pums_record_count_24.csv"
+url = "https://www2.census.gov/programs-surveys/acs/tech_docs/pums/estimates/pums_record_count_24.csv"
+sha256 = "d71fc0e566943e6fa191ae426a33a4ca409aecdcf0098959e068a367b7eb7ecc"
+
+[[truth.file]]
+path = "csv_pwy.zip"
+url = "https://www2.census.gov/programs-surveys/acs/data/pums/2024/1-Year/csv_pwy.zip"
+sha256 = "abaa0963ea732336b84546ba7efb4a922e37c89ca8d04a35a673f7865b589132"
+
+[[truth.file]]
+path = "csv_hwy.zip"
+url = "https://www2.census.gov/programs-surveys/acs/data/pums/2024/1-Year/csv_hwy.zip"
+sha256 = "6f2a3305f3eb6d08e29dab1fec89e8c88a19567ca9adfd765dd51512c7500df0"
+
+[[truth.file]]
+path = "csv_pvt.zip"
+url = "https://www2.census.gov/programs-surveys/acs/data/pums/2024/1-Year/csv_pvt.zip"
+sha256 = "c5ea448bc37f909af614d49c3979696c7564e36350bbc823249d8b8534aee765"
+
+[[truth.file]]
+path = "csv_hvt.zip"
+url = "https://www2.census.gov/programs-surveys/acs/data/pums/2024/1-Year/csv_hvt.zip"
+sha256 = "805bc9cb8ddb3f8255339fd5f0880a326b4dc7cc46c6aa7e8fcc49b05761c2dd"
+
+[held_out]
+match = ["vermont.*"]
+reason = "The recoding is not to be fitted to both states. Vermont is scored after Wyoming."
+
+[compare]
+# The table is rounded to whole numbers, so an unrounded answer may be off by half of one.
+relative_tolerance = 0.0
+absolute_tolerance = 0.5
+
+[measure]
+minimum_cases = 5
+
+[[class]]
+name = "person estimates"
+match = ["*.person.estimate.*"]
+
+[[class]]
+name = "person standard errors"
+match = ["*.person.standard_error.*"]
+
+[[class]]
+name = "housing estimates"
+match = ["*.housing.estimate.*"]
+
+[[class]]
+name = "housing standard errors"
+match = ["*.housing.standard_error.*"]
+
+[bind]
+# The steps' files are words of their commands, so they are bound already. These are not.
+files = ["pipeline/versions.py", "requirements.txt"]
+
+[bind.tools]
+python = ["{python}", "--version"]
+"pypums 0.3.1 and what it runs with" = [
+  "uv", "run", "--quiet", "--isolated", "--no-project", "--no-build", "--python", "3.14",
+  "--with-requirements", "requirements.txt", "--with", "pypums==0.3.1",
+  "python", "pipeline/versions.py",
+]
+
+[[pipeline.sound.step]]
+name = "select"
+command = ["{python}", "pipeline/select_records.py", "{inputs}", "{work}/table.csv"]
+output = "{work}/table.csv"
+
+[[pipeline.sound.step]]
+name = "estimate"
+command = [
+  "uv", "run", "--quiet", "--isolated", "--no-project", "--no-build", "--python", "3.14",
+  "--with-requirements", "requirements.txt", "--with", "pypums==0.3.1",
+  "python", "pipeline/estimate.py", "{work}/table.csv", "{inputs}/record_counts.json", "{results}",
+]
+output = "{results}"
+
+# PLANTED FAULT: the squared differences are multiplied by 1/80 where the Bureau says 4/80.
+[[pipeline.planted-scale.step]]
+name = "select"
+command = ["{python}", "pipeline/select_records.py", "{inputs}", "{work}/table.csv"]
+output = "{work}/table.csv"
+
+[[pipeline.planted-scale.step]]
+name = "estimate"
+command = [
+  "uv", "run", "--quiet", "--isolated", "--no-project", "--no-build", "--python", "3.14",
+  "--with-requirements", "requirements.txt", "--with", "pypums==0.3.1",
+  "python", "pipeline/estimate.py", "{work}/table.csv", "{inputs}/record_counts.json", "{results}",
+  "--planted-scale",
+]
+output = "{results}"
+
+# PLANTED FAULT: nobody asks whether the table has as many records as the Bureau published.
+[[pipeline.planted-no-count-check.step]]
+name = "select"
+command = ["{python}", "pipeline/select_records.py", "{inputs}", "{work}/table.csv"]
+output = "{work}/table.csv"
+
+[[pipeline.planted-no-count-check.step]]
+name = "estimate"
+command = [
+  "uv", "run", "--quiet", "--isolated", "--no-project", "--no-build", "--python", "3.14",
+  "--with-requirements", "requirements.txt", "--with", "pypums==0.3.1",
+  "python", "pipeline/estimate.py", "{work}/table.csv", "{inputs}/record_counts.json", "{results}",
+  "--planted-no-count-check",
+]
+output = "{results}"
