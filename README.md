@@ -163,7 +163,11 @@ Start from [examples/nist-strd/truth.toml](examples/nist-strd/truth.toml). You n
 
 **Treat a declaration like a Makefile.** `measure`, `break` and `check` run commands that it names, so first read one that
 you did not write, or that a stranger's report names. `fetch` runs none, writes only inside the declaration's folder, and
-never replaces a file. Look at a report before you publish it: it holds your commands and the names of the scored cases.
+never replaces a file; it does write under the names the declaration gives, so read those too. Look at a report before
+you publish it: it holds your commands and the names of the scored cases.
+
+**Measuring a package installs and runs it, with your rights.** For a package or a repository that you do not already
+trust, work in a virtual machine or a container without your keys, and take a release that is at least a few days old.
 
 A [draft skill](skills/outside-truth/SKILL.md), not evaluated yet, tells a coding agent to look for such a truth first.
 

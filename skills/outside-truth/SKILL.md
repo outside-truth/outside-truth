@@ -50,6 +50,8 @@ Run the pipeline on the truth's inputs and compare every answer outside the held
 wrong, find the cause in the pipeline. If you come to think that the truth is wrong, show the evidence and
 let the researcher decide.
 
+- Measuring a package runs it. Never install or run one that you were asked to check on a machine that holds the
+  researcher's keys or data, unless they agree.
 - Never edit the truth or its expected answers.
 - Never read or score the held-out part while you are still changing the pipeline. Score it once, at the end.
 - Never loosen the tolerance, lower the minimum, or move a case to another class to get a better result.
