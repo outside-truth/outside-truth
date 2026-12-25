@@ -3,31 +3,41 @@
 # files that a run fills in.
 
 [truth]
-name = "third-order aberrations: OpticStudio's values for three lenses, and a formula for thin ones"
+name = "third-order aberrations of three lenses, reported from OpticStudio"
 source = "https://github.com/optiland/optiland/issues/710"
-version = "reports of 6 August, 14 August and 22 September 2026, copied by hand"
-established_by = "users of Ansys Zemax OpticStudio, who reported its output in the issue; for the thin lenses, algebra"
+version = "reports of 6 August, 14 August and 22 September 2026"
+established_by = "three users of Ansys Zemax OpticStudio; a trace of our own gives the same values"
 does_not_cover = [
   "ray tracing, wavefronts, MTF, mirrors, tolerancing: only third-order sums are compared",
-  "lenses in general: the project chose three of its own, and we invented the thin ones after reading the fix",
-  "whether OpticStudio printed these values: we have no licence and copied what its users reported",
+  "lenses in general: the project chose these three of its own, and two faults cause every error",
+  "whether OpticStudio printed these values: they are what its users reported",
 ]
 directory = "truth"
-# Gives OpticStudio's values the signs that Optiland uses, works out the thin lenses ({cases}), and
-# writes the thin lenses without their answers ({inputs}).
-read = ["{python}", "read_reported_values.py", "{truth}", "{cases}", "{inputs}"]
+# Works every reported value out a second way, and stops if one differs in its last digit.
+read = ["{python}", "read_reported_values.py", "{truth}", "{cases}"]
 
-# This file is ours: a coding agent copied 21 numbers per program from the issue. The issue can be
-# edited and is no file to download, so the table is in this repository, `fetch` finds it here, and
-# the address says where the numbers come from. Each row links the report it was taken from.
+# Both files are ours. A coding agent copied the numbers in them, because an issue can be edited and
+# is no file to download. So they are in this repository, `fetch` finds them here, and the address
+# says where the numbers come from.
+#
+# Terms of the 21 values: single numbers from a public issue that asked for them. The issue states no
+# licence for them. We do not know what OpticStudio's licence says about publishing its output, and
+# have not asked the reporters.
 [[truth.file]]
 path = "reported_values.csv"
 url = "https://github.com/optiland/optiland/issues/710"
-sha256 = "dd796c71c02d73bd7f8b1734d2338dabc9514a4a28ad826156fea0520f4971c1"
+sha256 = "eba78ba86a1e9218321723f2646f67572a261605272c5b3b0a21feae98b93042"
+
+# The shapes are from the same issue, and in Optiland's own code (MIT). The glasses are from the
+# refractiveindex.info database (CC0); the file names the commit.
+[[truth.file]]
+path = "lenses.toml"
+url = "https://github.com/optiland/optiland/issues/710"
+sha256 = "2663561dfc633b3d73826f5a6abe4e9178db739d98c4a84e30f6a17fc1cac4cd"
 
 [compare]
-# Optiland's maintainer asked for "within 1%" on S1 to S5 before anyone had posted a value. Using
-# it for the colour terms and for the thin lenses is our choice. The sign counts here.
+# Optiland's maintainer asked for agreement within 1% on S1 to S5, whatever the overall sign, before
+# anyone had posted a value. Using 1% for the colour terms, and counting the sign, are our choices.
 relative_tolerance = 0.01
 absolute_tolerance = 0.0
 
@@ -35,24 +45,16 @@ absolute_tolerance = 0.0
 minimum_cases = 5
 
 [[class]]
-name = "colour, three real lenses"
+name = "colour terms"
 match = ["*.axial", "*.lateral"]
 
 [[class]]
-name = "S1 to S5, three real lenses"
+name = "S1 to S5"
 match = ["*.S[1-5]"]
 
-[[class]]
-name = "colour, thin lens, distant object"
-match = ["thin-far.*"]
-
-[[class]]
-name = "colour, thin lens, near object"
-match = ["thin-near.*"]
-
 [bind]
-# The steps' files are words of their commands, so they are bound already. These two are not.
-files = ["pipeline/versions.py", "requirements.txt"]
+# The steps' files are words of their commands, so they are bound already. These three are not.
+files = ["paraxial_trace.py", "pipeline/versions.py", "requirements.txt"]
 
 [bind.tools]
 python = ["{python}", "--version"]
@@ -73,7 +75,7 @@ name = "aberrations"
 command = [
   "uv", "run", "--quiet", "--isolated", "--no-project", "--no-build", "--python", "3.14",
   "--with-requirements", "requirements.txt", "--with", "optiland==0.6.1",
-  "python", "pipeline/aberrations.py", "{inputs}/thin_lenses.json", "{results}",
+  "python", "pipeline/aberrations.py", "{results}",
 ]
 output = "{results}"
 
@@ -83,6 +85,6 @@ name = "aberrations"
 command = [
   "uv", "run", "--quiet", "--isolated", "--no-project", "--no-build", "--python", "3.14",
   "--with-requirements", "requirements.txt", "--with", "optiland==0.6.3",
-  "python", "pipeline/aberrations.py", "{inputs}/thin_lenses.json", "{results}",
+  "python", "pipeline/aberrations.py", "{results}",
 ]
 output = "{results}"

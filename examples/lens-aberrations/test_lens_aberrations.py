@@ -3,9 +3,9 @@
 They use uv's cache only, so that the tests never download anything.
 """
 
-import csv
 import json
-from fractions import Fraction
+import shutil
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -16,10 +16,7 @@ from outside_truth.declaration import DeclarationError, load
 
 HERE = Path(__file__).parent
 TRUTH = HERE / "truth.toml"
-REAL_COLOUR = "colour, three real lenses"
-REAL_SUMS = "S1 to S5, three real lenses"
-FAR = "colour, thin lens, distant object"
-NEAR = "colour, thin lens, near object"
+LENSES = tomllib.loads((HERE / "truth" / "lenses.toml").read_text())
 
 
 @pytest.fixture
@@ -28,6 +25,14 @@ def reader(monkeypatch):
     import read_reported_values
 
     return read_reported_values
+
+
+@pytest.fixture
+def optics(monkeypatch):
+    monkeypatch.syspath_prepend(HERE)
+    import paraxial_trace
+
+    return paraxial_trace
 
 
 @pytest.fixture
@@ -40,42 +45,46 @@ def releases(monkeypatch):
         pytest.skip(f"uv's cache lacks the packages; run `measure` once to get them ({error})")
 
 
-def test_the_two_commercial_programs_agree_in_value_and_after_our_change_of_sign(reader):
-    path = HERE / "truth" / "reported_values.csv"
-    answers = reader.reported(path)
-    with path.open(newline="") as f:
-        code_v = {f"{r['lens']}.{r['quantity']}": float(r["code_v"]) for r in csv.DictReader(f)}
+def test_the_trace_gives_every_reported_value_to_its_last_digit(reader):
+    answers = reader.reported(HERE / "truth")
     assert len(answers) == 21
-    # The largest gap, 0.34%, is a glass that CODE V lacks. The rest is the last printed digit.
-    glass = "cooke.axial"
-    assert code_v.pop(glass) == pytest.approx(answers.pop(glass), rel=4e-3)
-    assert code_v == pytest.approx(answers, rel=0, abs=3.1e-6)
+    traced = {case: f"{value:.6f}" for case, value in reader.traced(HERE / "truth").items()}
+    assert traced == {case: f"{value:.6f}" for case, value in answers.items()}
 
 
-def focus(r1, r2, index: Fraction, distance: float | None) -> Fraction:
-    """Where a thin lens images the axial point, exactly."""
-    curvature = sum(sign / Fraction(r) for sign, r in ((1, r1), (-1, r2)) if r)
-    return 1 / ((index - 1) * curvature - (1 / Fraction(distance) if distance else 0))
+def test_a_value_that_the_trace_does_not_confirm_stops_the_reader(reader, monkeypatch, tmp_path):
+    folder = shutil.copytree(HERE / "truth", tmp_path / "truth")
+    table = folder / "reported_values.csv"
+    table.write_text(table.read_text().replace("-0.140017", "-0.140018"))
+    monkeypatch.setattr("sys.argv", ["", str(folder), str(tmp_path / "cases.json")])
+    with pytest.raises(SystemExit, match=r"gauss\.axial: reported as -0\.140018"):
+        reader.main()
 
 
-def test_the_formula_is_the_shift_of_focus_between_two_nearly_equal_colours(reader):
-    # Third-order colour is a first derivative, so the indices are brought together here and the
-    # shift is scaled up. No formula for it is used: only the thin lens equation, twice.
-    closer = 10**6
-    for r1, r2, n, blue, red, near in reader.THIN_LENSES.values():
-        middle, step = Fraction(str(n)), Fraction(str(blue)) - Fraction(str(red))
-        for distance in None, near:
-            ends = [focus(r1, r2, middle + s * step / closer / 2, distance) for s in (1, -1)]
-            shift = float((ends[0] - ends[1]) * closer)
-            expected = reader.thin_lens_colour(r1, r2, n, blue, red, distance)
-            assert expected == pytest.approx(shift, rel=1e-9)
+def test_a_thin_lens_by_hand(optics):
+    # f = 100 mm and an Abbe number of 50, so blue comes to a focus 100 / 50 = 2 mm before red.
+    # Formula 3 with these numbers is n * n = 1.5 * 1.5 + 0.015 * w, for w = 1, 0, -1.
+    glass = {"formula": 3, "coefficients": [2.25, 0.015, 1]}
+    lens = {"surfaces": [[100.0, 0.0, "glass"], [-100.0, 100.0, "air"]], "stop": 1}
+    lens |= {"wavelengths": [1.0, 0.0, -1.0], "pupil_diameter": 10.0, "field": 5.0}
+    found = optics.aberrations(lens, {"glass": glass})
+    assert found["axial"] == pytest.approx(-2, rel=1e-4)
+    # The stop is at the lens, so every colour goes straight through its centre.
+    assert found["lateral"] == pytest.approx(0, abs=1e-12)
 
 
-def test_two_thin_lenses_by_hand(reader):
-    r1, r2, *glass, near = reader.THIN_LENSES["crown-equiconvex"]
-    # f = 100 mm and V = 50, so -100/50; an object at 2f has its image at 2f, so -200*200/(100*50).
-    assert reader.thin_lens_colour(r1, r2, *glass, None) == pytest.approx(-2)
-    assert reader.thin_lens_colour(r1, r2, *glass, near) == pytest.approx(-8)
+@pytest.mark.parametrize("name", LENSES["lens"])
+def test_the_colour_terms_are_near_the_differences_between_blue_and_red_rays(optics, name):
+    lens, glasses = LENSES["lens"][name], LENSES["glass"]
+    focus, height = [], []
+    for n in optics.indices(lens, glasses):
+        (y, _, u), (y_chief, _, u_chief) = (path[-1] for path in optics.marginal_and_chief(lens, n))
+        focus.append(-y / u)
+        height.append(y_chief + u_chief * lens["surfaces"][-1][1])
+    found = optics.aberrations(lens, glasses)
+    # They are the first order of these differences, so they are near and have the same sign.
+    assert found["axial"] == pytest.approx(focus[0] - focus[2], rel=0.1)
+    assert found["lateral"] == pytest.approx(height[2] - height[0], rel=0.1)
 
 
 def measured(tmp_path, pipeline):
@@ -88,10 +97,10 @@ def measured(tmp_path, pipeline):
 def test_release_0_6_1_is_wrong_in_colour_only(releases, tmp_path):
     status, errors = measured(tmp_path, "optiland-0-6-1")
     assert status == 1
-    assert errors == {REAL_COLOUR: (6, 6), REAL_SUMS: (0, 15), FAR: (0, 5), NEAR: (5, 5)}
+    assert errors == {"colour terms": (6, 6), "S1 to S5": (0, 15)}
 
 
 def test_release_0_6_3_agrees_everywhere(releases, tmp_path):
     status, errors = measured(tmp_path, "optiland-0-6-3")
     assert status == 0
-    assert errors == {REAL_COLOUR: (0, 6), REAL_SUMS: (0, 15), FAR: (0, 5), NEAR: (0, 5)}
+    assert errors == {"colour terms": (0, 6), "S1 to S5": (0, 15)}

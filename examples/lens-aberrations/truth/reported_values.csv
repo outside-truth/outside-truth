@@ -1,22 +1,22 @@
-lens,quantity,opticstudio,code_v,opticstudio_release,reported_by,report
-singlet,S1,0.032605,-0.032605,2025 R2.02,DaveReed7983,https://github.com/optiland/optiland/issues/710#issuecomment-5287775836
-singlet,S2,0.000439,-0.000439,2025 R2.02,DaveReed7983,https://github.com/optiland/optiland/issues/710#issuecomment-5287775836
-singlet,S3,0.011425,-0.011425,2025 R2.02,DaveReed7983,https://github.com/optiland/optiland/issues/710#issuecomment-5287775836
-singlet,S4,0.006920,-0.006920,2025 R2.02,DaveReed7983,https://github.com/optiland/optiland/issues/710#issuecomment-5287775836
-singlet,S5,-0.001654,0.001654,2025 R2.02,DaveReed7983,https://github.com/optiland/optiland/issues/710#issuecomment-5287775836
-singlet,axial,-1.814127,-1.814130,2025 R2.02,DaveReed7983,https://github.com/optiland/optiland/issues/710#issuecomment-5287775836
-singlet,lateral,-0.006577,0.006577,2025 R2.02,DaveReed7983,https://github.com/optiland/optiland/issues/710#issuecomment-5287775836
-cooke,S1,0.006960,-0.006960,2026 R1.00,account no longer exists,https://github.com/optiland/optiland/issues/710#issuecomment-5782670440
-cooke,S2,-0.001235,0.001235,2026 R1.00,account no longer exists,https://github.com/optiland/optiland/issues/710#issuecomment-5782670440
-cooke,S3,-0.008907,0.008906,2026 R1.00,account no longer exists,https://github.com/optiland/optiland/issues/710#issuecomment-5782670440
-cooke,S4,0.025716,-0.025716,2026 R1.00,account no longer exists,https://github.com/optiland/optiland/issues/710#issuecomment-5782670440
-cooke,S5,-0.001859,0.001859,2026 R1.00,account no longer exists,https://github.com/optiland/optiland/issues/710#issuecomment-5782670440
-cooke,axial,-0.078472,-0.078209,2026 R1.00,account no longer exists,https://github.com/optiland/optiland/issues/710#issuecomment-5782670440
-cooke,lateral,0.000937,-0.000938,2026 R1.00,account no longer exists,https://github.com/optiland/optiland/issues/710#issuecomment-5782670440
-gauss,S1,0.003929,-0.003929,2023 R1.02,RayPragma,https://github.com/optiland/optiland/issues/710#issuecomment-5207526534
-gauss,S2,-0.000395,0.000395,2023 R1.02,RayPragma,https://github.com/optiland/optiland/issues/710#issuecomment-5207526534
-gauss,S3,-0.003424,0.003424,2023 R1.02,RayPragma,https://github.com/optiland/optiland/issues/710#issuecomment-5207526534
-gauss,S4,0.016265,-0.016265,2023 R1.02,RayPragma,https://github.com/optiland/optiland/issues/710#issuecomment-5207526534
-gauss,S5,0.046484,-0.046484,2023 R1.02,RayPragma,https://github.com/optiland/optiland/issues/710#issuecomment-5207526534
-gauss,axial,-0.140017,-0.140020,2023 R1.02,RayPragma,https://github.com/optiland/optiland/issues/710#issuecomment-5207526534
-gauss,lateral,-0.012273,0.012273,2023 R1.02,RayPragma,https://github.com/optiland/optiland/issues/710#issuecomment-5207526534
+lens,quantity,value,opticstudio_release,reported_by,report
+singlet,S1,0.032605,2025 R2.02,DaveReed7983,https://github.com/optiland/optiland/issues/710#issuecomment-5287775836
+singlet,S2,0.000439,2025 R2.02,DaveReed7983,https://github.com/optiland/optiland/issues/710#issuecomment-5287775836
+singlet,S3,0.011425,2025 R2.02,DaveReed7983,https://github.com/optiland/optiland/issues/710#issuecomment-5287775836
+singlet,S4,0.006920,2025 R2.02,DaveReed7983,https://github.com/optiland/optiland/issues/710#issuecomment-5287775836
+singlet,S5,-0.001654,2025 R2.02,DaveReed7983,https://github.com/optiland/optiland/issues/710#issuecomment-5287775836
+singlet,axial,-1.814127,2025 R2.02,DaveReed7983,https://github.com/optiland/optiland/issues/710#issuecomment-5287775836
+singlet,lateral,-0.006577,2025 R2.02,DaveReed7983,https://github.com/optiland/optiland/issues/710#issuecomment-5287775836
+cooke,S1,0.006960,2026 R1.00,account no longer exists,https://github.com/optiland/optiland/issues/710#issuecomment-5782670440
+cooke,S2,-0.001235,2026 R1.00,account no longer exists,https://github.com/optiland/optiland/issues/710#issuecomment-5782670440
+cooke,S3,-0.008907,2026 R1.00,account no longer exists,https://github.com/optiland/optiland/issues/710#issuecomment-5782670440
+cooke,S4,0.025716,2026 R1.00,account no longer exists,https://github.com/optiland/optiland/issues/710#issuecomment-5782670440
+cooke,S5,-0.001859,2026 R1.00,account no longer exists,https://github.com/optiland/optiland/issues/710#issuecomment-5782670440
+cooke,axial,-0.078472,2026 R1.00,account no longer exists,https://github.com/optiland/optiland/issues/710#issuecomment-5782670440
+cooke,lateral,0.000937,2026 R1.00,account no longer exists,https://github.com/optiland/optiland/issues/710#issuecomment-5782670440
+gauss,S1,0.003929,2023 R1.02,RayPragma,https://github.com/optiland/optiland/issues/710#issuecomment-5207526534
+gauss,S2,-0.000395,2023 R1.02,RayPragma,https://github.com/optiland/optiland/issues/710#issuecomment-5207526534
+gauss,S3,-0.003424,2023 R1.02,RayPragma,https://github.com/optiland/optiland/issues/710#issuecomment-5207526534
+gauss,S4,0.016265,2023 R1.02,RayPragma,https://github.com/optiland/optiland/issues/710#issuecomment-5207526534
+gauss,S5,0.046484,2023 R1.02,RayPragma,https://github.com/optiland/optiland/issues/710#issuecomment-5207526534
+gauss,axial,-0.140017,2023 R1.02,RayPragma,https://github.com/optiland/optiland/issues/710#issuecomment-5207526534
+gauss,lateral,-0.012273,2023 R1.02,RayPragma,https://github.com/optiland/optiland/issues/710#issuecomment-5207526534

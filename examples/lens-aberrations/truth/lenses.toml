@@ -1,0 +1,89 @@
+# Three lenses that Optiland ships, as its issue 710 prints them, and the glasses they are made of.
+# The trace in paraxial_trace.py needs nothing else.
+#
+# Copied by a coding agent on 25 December 2026. Lengths are in millimetres, wavelengths in
+# micrometres (blue, the design colour, red), the field in degrees. A surface is its radius, the
+# distance to the next one, and the glass behind it. A positive radius bulges towards the object.
+
+[lens.singlet]
+wavelengths = [0.48613270, 0.58756180, 0.65627250]
+pupil_diameter = 25.0
+field = 5.0
+stop = 2
+surfaces = [
+  [63.73364157, 10.0, "LAC9"],
+  [653.29392320, 92.73834630, "air"],
+]
+
+[lens.cooke]
+wavelengths = [0.48, 0.55, 0.65]
+pupil_diameter = 10.0
+field = 20.0
+stop = 4
+surfaces = [
+  [22.01359, 3.25896, "SK16"],
+  [-435.76044, 6.00755, "air"],
+  [-22.21328, 0.99997, "F2"],
+  [20.29192, 4.75041, "air"],
+  [79.68360, 2.95208, "SK16"],
+  [-18.39533, 42.20778, "air"],
+]
+
+[lens.gauss]
+wavelengths = [0.4861, 0.5876, 0.6563]
+f_number = 5.0
+field = 14.0
+stop = 6
+surfaces = [
+  [56.20238, 8.75, "N-SSK2"],
+  [152.28580, 0.5, "air"],
+  [37.68262, 12.5, "N-SK2"],
+  [inf, 3.8, "F5"],
+  [24.23130, 16.369445, "air"],
+  [inf, 13.747957, "air"],
+  [-28.37731, 3.8, "F5"],
+  [inf, 11.0, "N-SK16"],
+  [-37.92546, 0.5, "air"],
+  [177.41176, 7.0, "N-SK16"],
+  [-79.41143, 61.487536, "air"],
+]
+
+# Refractive indices from the refractiveindex.info database (CC0), which takes them from the makers'
+# catalogues. Files database/data/specs/MAKER/optical/GLASS.yml at commit
+# e6d15e364f70de1cad8a96a20f75689f2fba8b21 of
+# https://github.com/polyanskiy/refractiveindex.info-database. Formulas 2 and 3 are its numbering.
+
+[glass.LAC9]
+maker = "Hoya"
+formula = 3
+coefficients = [2.8081523, -0.014167885, 2, 0.017693707, -2, 0.00076788759, -4, -7.4886174e-05, -6, 4.7044756e-06, -8]
+
+[glass.SK16]
+maker = "Hikari"
+formula = 3
+coefficients = [2.592001, -0.01540969, 2, 0.0102268, -2, 0.001581559, -4, -0.0001877149, -6, 1.012515e-05, -8]
+
+[glass.F2]
+maker = "Schott"
+formula = 2
+coefficients = [0, 1.34533359, 0.00997743871, 0.209073176, 0.0470450767, 0.937357162, 111.886764]
+
+[glass.N-SSK2]
+maker = "Schott"
+formula = 2
+coefficients = [0, 1.4306027, 0.00823982975, 0.153150554, 0.0333736841, 1.01390904, 106.870822]
+
+[glass.N-SK2]
+maker = "Schott"
+formula = 2
+coefficients = [0, 1.28189012, 0.0072719164, 0.257738258, 0.0242823527, 0.96818604, 110.377773]
+
+[glass.F5]
+maker = "Schott"
+formula = 2
+coefficients = [0, 1.3104463, 0.00958633048, 0.19603426, 0.0457627627, 0.96612977, 115.011883]
+
+[glass.N-SK16]
+maker = "Schott"
+formula = 2
+coefficients = [0, 1.34317774, 0.00704687339, 0.241144399, 0.0229005, 0.994317969, 92.7508526]
