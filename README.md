@@ -58,7 +58,7 @@ dependencies. The examples:
 - **A second real bug**, also found by others and already fixed, in
   [examples/partial-correlation](examples/partial-correlation/README.md).
   [pingouin](https://pingouin-stats.org) is a statistics package for researchers. On NIST's Longley data, which we
-  rewrote in people and dollars, its version 0.6.0 gets 6 of 6 partial correlations wrong, 3 of them with the wrong
+  rewrote in people and dollars, version 0.6.0 gets 6 of 6 partial correlations wrong, 3 of them with the wrong
   sign. Version 0.6.1 gets all 6 right. The expected values are derived from NIST's certified ones; NIST does not
   print them. The input is numerically hard, and we chose it after seeing results. It says nothing about how often
   real analyses are affected. The first run downloads about 70 MB into uv's cache.

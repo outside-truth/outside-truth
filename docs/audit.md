@@ -122,8 +122,8 @@ too few cases.** Closest:
 **Cut a pipeline step's output short, and see whether a later step reports it.** Two skills also damage something on
 purpose, to see whether a check notices:
 
-- PhysKit tells the agent to feed what a guardrail guards a known-bad value, and to confirm that the guardrail's
-  output changes. One that cannot be shown to fail counts as untested.
+- PhysKit tells the agent to set what a guardrail guards to a known-bad value, and to confirm that the
+  guardrail's output changes. One that cannot be shown to fail counts as untested.
 - method-benchmarking adds a degraded copy of a method, with its output shuffled, which must rank last. If it does
   not, the comparison itself is broken.
 
