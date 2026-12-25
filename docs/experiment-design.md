@@ -6,7 +6,8 @@ An *outside truth* is an answer that neither the agent nor the author of the cod
 by a standards institute; the question is whether a coding agent finds more real faults in numerical code when it is
 told to look for one and has a tool to measure against it. The experiment compares that agent with the same agent left
 to its default way of testing, and with one given ordinary testing advice. It is planned for 40 faults from public bug
-trackers, and for no fewer than 24, with three runs of each fault in each condition. "The method helps" will be said only
+trackers, and for no fewer than 24, with three runs of each fault in each condition; a screening comes first, and may end
+the experiment before any model runs. "The method helps" will be said only
 if it catches more faults than **both** the default and the ordinary advice. No model has been run, so there is no result.
 
 ## What is fixed
@@ -22,8 +23,8 @@ Every agent gets the faulty code, its specification and one folder of reference 
 [Statistical Reference Datasets](https://www.itl.nist.gov/div898/strd/) of NIST, the US standards institute, among
 unrelated documents. No condition gets this repository or its examples, which contain a finished NIST check.
 
-**Faults** are real and already fixed. A written rule picks them from public trackers, and does not ask whether the truth
-reveals them.
+**Faults** are real and already fixed. They are to be picked from public trackers by a written rule, published before
+anyone applies it, that does not ask whether the truth reveals them. It is not written yet.
 
 **Scoring** runs the agent's checks on both versions of the code.
 
@@ -63,12 +64,17 @@ catches half of the method's gain over the default, 57% falls to 14%, and 89% to
 
 To be settled with an independent reviewer before anything is frozen:
 
-- Who chooses the faults and writes the specifications, so that the author, who knows some of the faults, cannot steer them.
-- When the skill and the tool are frozen, relative to that choice.
-- The exact tolerance, and the threshold of the screening.
-- What happens after a disagreement about a fault, a defect in the scoring, or a cost limit reached early.
+- Which libraries and areas, and the query. Areas so far were chosen because NIST certifies values in them.
+- Whether faults already read are excluded.
+- Who chooses the faults and writes the specifications, so that the author, who knows some faults, cannot steer them.
+- When the skill and tool are frozen, relative to that choice.
+- Who writes the placebo and screening script, and decides which derived values count.
+- The tolerance and the screening threshold.
+- How the tool's exit status, its held-out part and checks with random input are scored.
+- What follows a disagreement about a fault, a scoring defect or an early cost limit.
 - Whether faults in compiled code can be copied unchanged.
-- Whether naming the reference folder in the prompt lifts the default, and so hides a difference.
+- Whether naming the reference folder lifts the default and hides a difference.
+- The installed tool must not carry this repository's README, which presents NIST as the truth.
 
 ## What it cannot show
 
