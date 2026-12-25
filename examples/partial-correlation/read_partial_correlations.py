@@ -32,8 +32,8 @@ from pathlib import Path
 
 DATASETS = ["Longley", "Wampler3", "Wampler4", "Wampler5"]
 NUMBER = r"(-?[\d.]+(?:E[-+]?\d+)?)"
-# From thousands of people and millions of dollars to people and dollars. The units are our reading
-# of the data: NIST's file does not name them. The answers do not depend on that reading.
+# From thousands of people and millions of dollars to people and dollars. NIST's file does not name
+# the units: we read them from the size of the numbers. The answers do not depend on that reading.
 BASE_UNITS = {"y": 10**3, "x2": 10**6, "x3": 10**3, "x4": 10**3, "x5": 10**3}
 
 

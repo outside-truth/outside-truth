@@ -54,9 +54,9 @@ minimum_cases = 5
 name = "Longley, as in NIST's file"
 match = ["longley.*"]
 
-# The same data with thousands and millions written out. The rescaling is ours, not NIST's.
+# The same data with thousands and millions written out. The answers do not change.
 [[class]]
-name = "Longley, in people and dollars"
+name = "Longley, rescaled by us to people and dollars"
 match = ["longley_base_units.*"]
 
 [[class]]
@@ -88,7 +88,7 @@ python = ["{python}", "--version"]
   "python", "pipeline/versions.py",
 ]
 
-# The release with the bug.
+# The last release with the bug, which is in the package since 0.4.0.
 [[pipeline.pingouin-0-6-0.step]]
 name = "design"
 command = ["{python}", "pipeline/design.py", "{inputs}", "{work}/table.csv"]

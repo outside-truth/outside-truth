@@ -5,6 +5,7 @@ The runs of pingouin use uv's cache only, so that the tests never download anyth
 
 import json
 import math
+import subprocess
 from fractions import Fraction
 from pathlib import Path
 
@@ -15,6 +16,7 @@ from outside_truth.cli import main
 from outside_truth.declaration import DeclarationError, load
 
 HERE = Path(__file__).parent
+RESCALED = "Longley, rescaled by us to people and dollars"
 TRUTH = HERE / "truth.toml"
 FETCH = "run `outside-truth fetch examples/partial-correlation/truth.toml`"
 needs_nist = pytest.mark.skipif(
@@ -124,16 +126,19 @@ def measured(tmp_path, *args):
     path = tmp_path / "r.report.json"
     status = main(["measure", str(TRUTH), "--report", str(path), *args])
     report = json.loads(path.read_text())
-    return status, {row["class"]: (row["errors"], row["cases"]) for row in report["classes"]}
+    errors = {row["class"]: (row["errors"], row["cases"]) for row in report["classes"]}
+    return status, errors, report
 
 
 @needs_nist
 def test_the_release_with_the_bug_is_reported(releases, tmp_path):
-    status, errors = measured(tmp_path, "--pipeline", "pingouin-0-6-0")
+    status, errors, report = measured(tmp_path, "--pipeline", "pingouin-0-6-0")
     assert status == 1
     # The smaller errors sit near the tolerance and may differ on another machine.
-    assert errors["Longley, in people and dollars"] == (6, 6)
-    status, errors = measured(tmp_path, "--pipeline", "pingouin-0-6-0", "--held-out")
+    assert errors[RESCALED] == (6, 6)
+    reversed_signs = [w["case"] for w in report["wrong"] if w["expected"] * w["got"] < 0]
+    assert reversed_signs == [f"longley_base_units.{x}" for x in ("x1", "x2", "x6")]
+    status, errors, _ = measured(tmp_path, "--pipeline", "pingouin-0-6-0", "--held-out")
     assert status == 1
     assert errors["Wampler5"] == (5, 5)
 
@@ -141,9 +146,36 @@ def test_the_release_with_the_bug_is_reported(releases, tmp_path):
 @needs_nist
 def test_the_release_with_the_fix_agrees_with_nist(releases, tmp_path):
     for part in ([], ["--held-out"]):
-        status, errors = measured(tmp_path, "--pipeline", "pingouin-0-6-1", *part)
+        status, errors, _ = measured(tmp_path, "--pipeline", "pingouin-0-6-1", *part)
         assert status == 0
         assert not any(wrong for wrong, _ in errors.values())
+
+
+STATSMODELS = """
+import sys
+import pandas as pd
+import statsmodels.api as sm
+
+table = pd.read_csv(sys.argv[1])
+fit = sm.OLS(table["y"], sm.add_constant(table.drop(columns="y"))).fit()
+print(*(fit.tvalues / (fit.tvalues**2 + fit.df_resid) ** 0.5).iloc[1:])
+print("The condition number is large" in fit.summary().as_text())
+"""
+
+
+@needs_nist
+def test_statsmodels_default_fails_on_the_rescaled_input_too_but_warns(reader, releases, tmp_path):
+    answers, rows = reader.read(HERE / "data" / "Longley.dat")
+    table = tmp_path / "table.csv"
+    table.write_text("\n".join(map(",".join, reader.in_base_units(rows))))
+    *python, _ = load(TRUTH).tools["pingouin 0.6.0 and what it runs with"]
+    command = [*python, "-c", STATSMODELS, table]
+    done = subprocess.run(command, cwd=HERE, capture_output=True, text=True, check=True)
+    values, warned = done.stdout.splitlines()
+    pairs = list(zip(answers.values(), map(float, values.split()), strict=True))
+    assert all(abs(got - truth) > 5e-8 for truth, got in pairs)
+    assert sum(got * truth < 0 for truth, got in pairs) == 2
+    assert warned == "True"
 
 
 @needs_nist
