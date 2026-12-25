@@ -1,0 +1,94 @@
+name: checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch or pull request cancels the older run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  UV_PYTHON_PREFERENCE: only-managed
+  TRUTH: examples/nist-strd/truth.toml
+
+jobs:
+  checks:
+    name: ${{ matrix.os }}, Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-26]
+        python: ["3.11", "3.14"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.9"
+          require-checksums: true
+          python-version: ${{ matrix.python }}
+          enable-cache: false
+
+      - name: Install
+        run: |
+          uv sync --locked
+          uv run python -VV
+
+      - name: Lint
+        run: uv run ruff check
+
+      - name: Format
+        run: uv run ruff format --check
+
+      # The tests and the demonstration need NIST's files, so without them this job fails.
+      - name: Fetch NIST's files
+        run: |
+          for wait in 15 30 60 0; do
+            if uv run outside-truth fetch "$TRUTH"; then exit 0; fi
+            sleep "$wait"
+          done
+          echo "::error::NIST's files could not be fetched in 4 tries. The reason is in the lines above. Nothing was tested."
+          exit 1
+
+      - name: Tests, none skipped
+        run: |
+          uv run pytest | tee "$RUNNER_TEMP/pytest.txt"
+          if grep -E '[0-9]+ skipped' "$RUNNER_TEMP/pytest.txt"; then
+            echo "::error::Some tests were skipped."
+            exit 1
+          fi
+
+      - name: The README's demonstration
+        run: |
+          expect() {
+            local status=$1 text=$2 got=0 said
+            shift 2
+            echo "\$ $*"
+            said=$("$@" 2>&1) || got=$?
+            echo "$said"
+            if [[ $got != "$status" || $said != *"$text"* ]]; then
+              echo "::error::Expected exit status $status and '$text', got exit status $got from: $*"
+              exit 1
+            fi
+          }
+          tool="uv run outside-truth"
+          expect 0 "0 of 6 wrong" $tool measure "$TRUTH" --pipeline sound
+          expect 0 "0 of 7 wrong" $tool measure "$TRUTH" --pipeline sound --held-out
+          expect 1 "Wrong: numacc4.sd" $tool measure "$TRUTH" --pipeline planted-variance
+          expect 0 "reported as a failure" $tool break "$TRUTH" --pipeline sound
+          expect 1 "NOT REPORTED" $tool break "$TRUTH" --pipeline planted-no-end-check
+          expect 0 "current" $tool check sound.report.json
+          echo "# edited" >> examples/nist-strd/pipeline/tidy.py
+          expect 1 "files pipeline/tidy.py: changed" $tool check sound.report.json
