@@ -1,0 +1,88 @@
+# What this example checks, against what, and where that check stops. See README.md beside it.
+# `{python}` is the interpreter that runs outside-truth. The other names in braces are folders and
+# files that a run fills in.
+
+[truth]
+name = "third-order aberrations: OpticStudio's values for three lenses, and a formula for thin ones"
+source = "https://github.com/optiland/optiland/issues/710"
+version = "reports of 6 August, 14 August and 22 September 2026, copied by hand"
+established_by = "users of Ansys Zemax OpticStudio, who reported its output in the issue; for the thin lenses, algebra"
+does_not_cover = [
+  "ray tracing, wavefronts, MTF, mirrors, tolerancing: only third-order sums are compared",
+  "lenses in general: the project chose three of its own, and we invented the thin ones after reading the fix",
+  "whether OpticStudio printed these values: we have no licence and copied what its users reported",
+]
+directory = "truth"
+# Gives OpticStudio's values the signs that Optiland uses, works out the thin lenses ({cases}), and
+# writes the thin lenses without their answers ({inputs}).
+read = ["{python}", "read_reported_values.py", "{truth}", "{cases}", "{inputs}"]
+
+# This file is ours: a coding agent copied 21 numbers per program from the issue. The issue can be
+# edited and is no file to download, so the table is in this repository, `fetch` finds it here, and
+# the address says where the numbers come from. Each row links the report it was taken from.
+[[truth.file]]
+path = "reported_values.csv"
+url = "https://github.com/optiland/optiland/issues/710"
+sha256 = "dd796c71c02d73bd7f8b1734d2338dabc9514a4a28ad826156fea0520f4971c1"
+
+[compare]
+# Optiland's maintainer asked for "within 1%" on S1 to S5 before anyone had posted a value. Using
+# it for the colour terms and for the thin lenses is our choice. The sign counts here.
+relative_tolerance = 0.01
+absolute_tolerance = 0.0
+
+[measure]
+minimum_cases = 5
+
+[[class]]
+name = "colour, three real lenses"
+match = ["*.axial", "*.lateral"]
+
+[[class]]
+name = "S1 to S5, three real lenses"
+match = ["*.S[1-5]"]
+
+[[class]]
+name = "colour, thin lens, distant object"
+match = ["thin-far.*"]
+
+[[class]]
+name = "colour, thin lens, near object"
+match = ["thin-near.*"]
+
+[bind]
+# The steps' files are words of their commands, so they are bound already. These two are not.
+files = ["pipeline/versions.py", "requirements.txt"]
+
+[bind.tools]
+python = ["{python}", "--version"]
+"optiland 0.6.1 and what it runs with" = [
+  "uv", "run", "--quiet", "--isolated", "--no-project", "--no-build", "--python", "3.14",
+  "--with-requirements", "requirements.txt", "--with", "optiland==0.6.1",
+  "python", "pipeline/versions.py",
+]
+"optiland 0.6.3 and what it runs with" = [
+  "uv", "run", "--quiet", "--isolated", "--no-project", "--no-build", "--python", "3.14",
+  "--with-requirements", "requirements.txt", "--with", "optiland==0.6.3",
+  "python", "pipeline/versions.py",
+]
+
+# The release that was current when the maintainer asked for outside values.
+[[pipeline.optiland-0-6-1.step]]
+name = "aberrations"
+command = [
+  "uv", "run", "--quiet", "--isolated", "--no-project", "--no-build", "--python", "3.14",
+  "--with-requirements", "requirements.txt", "--with", "optiland==0.6.1",
+  "python", "pipeline/aberrations.py", "{inputs}/thin_lenses.json", "{results}",
+]
+output = "{results}"
+
+# The first release with both fixes. Everything else is the same.
+[[pipeline.optiland-0-6-3.step]]
+name = "aberrations"
+command = [
+  "uv", "run", "--quiet", "--isolated", "--no-project", "--no-build", "--python", "3.14",
+  "--with-requirements", "requirements.txt", "--with", "optiland==0.6.3",
+  "python", "pipeline/aberrations.py", "{inputs}/thin_lenses.json", "{results}",
+]
+output = "{results}"

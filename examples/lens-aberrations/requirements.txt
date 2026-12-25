@@ -1,0 +1,30 @@
+# What Optiland 0.6.1 and 0.6.3 both ran with: the newest releases at the end of 11 October 2026, the
+# day 0.6.3 came out. Made with
+# `uv pip compile --universal --python-version 3.14 --exclude-newer 2026-10-12`, which gives the
+# same list for both versions; Optiland itself is named in truth.toml.
+certifi==2026.7.22
+charset-normalizer==3.5.2
+contourpy==1.4.0
+cycler==0.12.1
+fonttools==4.66.1
+idna==3.20
+kiwisolver==1.5.1
+llvmlite==0.50.0
+matplotlib==3.11.2
+numba==0.68.0
+numpy==2.5.4
+packaging==26.3
+pandas==3.0.6
+pillow==12.3.0
+pyparsing==3.3.3
+python-dateutil==2.9.0.post0
+pyyaml==6.0.3
+requests==2.34.2
+scipy==1.18.1
+seaborn==0.13.2
+six==1.17.0
+tabulate==0.10.0
+typing-extensions==4.16.0
+tzdata==2026.5 ; sys_platform == 'emscripten' or sys_platform == 'win32'
+urllib3==2.8.0
+vtk==9.7.1
