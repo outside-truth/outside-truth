@@ -152,6 +152,94 @@ def test_an_empty_output_cannot_be_cut(tmp_path, capsys):
     assert said.out == ""
 
 
+LINKS = {
+    "symbolic": "out.symlink_to(source)",
+    "hard": "import os; os.link(source, out)",
+    "copy": "out.write_bytes(source.read_bytes())",
+}
+
+
+def first_step(root, source, do):
+    """Replace `copy.py`: `source` is a whole table of numbers, and `do` makes `out` from it."""
+    rows = [f"many.{i} {i + 1}\n" for i in range(6)] + [f"few.{i} {i + 1}\n" for i in range(2)]
+    (root / "raw.txt").write_text("".join(rows) + "end\n")
+    edit(root / "read.py", "for k, v in rows.items())", 'for k, v in rows.items()) + "end\\n"')
+    (root / "copy.py").write_text(
+        f"import sys\nfrom pathlib import Path\nout = Path(sys.argv[2])\nsource = {source}\n{do}\n"
+    )
+
+
+@pytest.mark.parametrize("link", ["symbolic", "hard"])
+def test_a_file_behind_a_link_is_never_cut(tmp_path, capsys, link):
+    declaration = write_project(tmp_path / "p")
+    first_step(declaration.parent, "Path('raw.txt').resolve()", LINKS[link])
+    before = (declaration.parent / "raw.txt").read_bytes()
+    assert main(["break", str(declaration)]) == 0
+    assert (declaration.parent / "raw.txt").read_bytes() == before
+    # What the next step reads is cut all the same.
+    out = capsys.readouterr().out
+    assert f"of {len(before)} bytes kept" in out and "numbers cut short" in out
+
+
+def test_a_link_to_the_inputs_gives_the_same_rows_as_a_copy(tmp_path, capsys):
+    """The inputs are shared by all the runs, so a cut there would spoil every later row."""
+    said = {}
+    for link, do in LINKS.items():
+        declaration = write_project(tmp_path / link)
+        first_step(declaration.parent, "Path(sys.argv[1], 'numbers.txt').resolve()", do)
+        log = """[[pipeline.main.step]]
+name = "log"
+command = ["{python}", "log.py", "{work}/log.txt"]
+output = "{work}/log.txt"
+
+[[pipeline.main.step]]
+name = "double\""""
+        edit(declaration, '[[pipeline.main.step]]\nname = "double"', log)
+        (declaration.parent / "log.py").write_text(
+            "import sys\nfrom pathlib import Path\nPath(sys.argv[1]).write_text('all well')\n"
+        )
+        assert main(["break", str(declaration)]) == 1
+        said[link] = capsys.readouterr().out
+    assert verdicts(said["copy"]) == {"copy": "reported as a failure", "log": "NOT REPORTED"}
+    assert said["symbolic"] == said["hard"] == said["copy"]
+
+
+def test_an_output_in_a_linked_folder_is_not_cut(tmp_path, capsys):
+    declaration = write_project(tmp_path / "p")
+    root = declaration.parent
+    (root / "store").mkdir()
+    edit(declaration, "{work}/numbers.txt", "{work}/store/numbers.txt")
+    first_step(
+        root,
+        "Path('raw.txt').resolve()",
+        "out.parent.symlink_to(Path('store').resolve())\nout.write_bytes(source.read_bytes())",
+    )
+    assert main(["break", str(declaration)]) == 2
+    said = capsys.readouterr()
+    assert "copy was not cut" in said.err and "outside {work}" in said.err
+    assert said.out == ""
+    assert (root / "store" / "numbers.txt").read_bytes() == (root / "raw.txt").read_bytes()
+
+
+def test_the_cut_file_can_still_be_run(tmp_path, capsys):
+    """A lost permission would fail the next step, and the cut would get the credit."""
+    declaration = write_project(tmp_path / "p")
+    (declaration.parent / "copy.py").write_text(
+        "import sys\nfrom pathlib import Path\nout = Path(sys.argv[2])\n"
+        "whole = (Path(sys.argv[1]) / 'numbers.txt').read_text() + 'end\\n'\n"
+        "out.with_name('plain.txt').write_text(whole)\n"
+        f"start = '#!{sys.executable}\\nexec(open(\"double.py\").read())\\n'\n"
+        "out.write_text(start + '#' * 2 * len(start))\nout.chmod(0o755)\n"
+    )
+    edit(
+        declaration,
+        '["{python}", "double.py", "{work}/numbers.txt"',
+        '["{work}/numbers.txt", "{work}/plain.txt"',
+    )
+    assert main(["break", str(declaration)]) == 1
+    assert "full result; 0 of 8 answers changed" in capsys.readouterr().out
+
+
 def test_a_single_step_cannot_be_tried(tmp_path, capsys):
     declaration = write_project(tmp_path / "p")
     before, _, last = declaration.read_text().split("[[pipeline.main.step]]")

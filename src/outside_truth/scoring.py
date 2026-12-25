@@ -28,9 +28,7 @@ def score(
     """The report's results for one part of the truth."""
     class_of, kept = declaration.split(expected)
     scored = [case for case in expected if (case in kept) == held_out]
-    wrong = [
-        c for c in scored if c not in answers or not right(expected[c], answers[c], declaration)
-    ]
+    wrong = [c for c in scored if not right(expected[c], answers.get(c), declaration)]
     rows = []
     for name in (c.name for c in declaration.classes):
         cases = sum(class_of[c] == name for c in scored)

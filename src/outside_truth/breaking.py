@@ -10,17 +10,22 @@ from .scoring import right
 REPORTED, NOT_REPORTED = "reported as a failure", "NOT REPORTED"
 
 
-def cut_short(path: Path) -> str:
+def cut_short(path: Path, work: Path) -> str:
     """Keep the first half, up to a line's end where there is one, and say how much was kept.
 
     A cut inside a line is the easier one to notice, since the broken line may not parse.
+    The half is a new file: the old one may be a link to a file of the user's, or to the inputs.
     """
-    whole = path.read_bytes()
+    if not path.parent.resolve().is_relative_to(work.resolve()):
+        raise PipelineFailed("a link puts its output outside {work}")
+    whole, mode = path.read_bytes(), path.stat().st_mode
     if not whole:
         raise PipelineFailed("its output is empty")
     half = whole[: len(whole) // 2]
     kept = half[: half.rfind(b"\n") + 1] or half
+    path.unlink()
     path.write_bytes(kept)
+    path.chmod(mode)
     return f"{len(kept)} of {len(whole)} bytes kept"
 
 
@@ -35,16 +40,16 @@ def break_steps(
         raise PipelineFailed(f"unbroken, it gives no answer for {len(missing)} cases")
     out = []
     for number, broken in enumerate(steps[:-1]):
-        cut = ""
+        cut, folder = "", work / f"cut-{number}"
 
-        def after(step: Step, output: Path, broken: Step = broken) -> None:
+        def after(step: Step, output: Path, broken: Step = broken, folder: Path = folder) -> None:
             nonlocal cut
             if step is broken:
-                cut = cut_short(output)
+                cut = cut_short(output, folder)
 
         row = {"step": broken.name}
         try:
-            answers = run_pipeline(declaration, steps, inputs, work / f"cut-{number}", after)
+            answers = run_pipeline(declaration, steps, inputs, folder, after)
         except PipelineFailed as failure:
             if not cut:
                 raise PipelineFailed(f"no verdict, {broken.name} was not cut: {failure}") from None

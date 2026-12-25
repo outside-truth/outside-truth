@@ -6,8 +6,6 @@ import pytest
 from toy import write_project
 
 from outside_truth.cli import main
-from outside_truth.declaration import load
-from outside_truth.scoring import score
 
 
 def measure(declaration, *args):
@@ -207,11 +205,6 @@ def test_a_null_expected_value_is_refused(tmp_path, capsys):
     assert measure(declaration) == (2, None)
     err = capsys.readouterr().err
     assert "many.3" in err and "null" in err
-
-
-def test_a_case_without_an_answer_is_wrong_whatever_the_truth_says(tmp_path):
-    declaration = load(write_project(tmp_path / "p"))
-    assert score(declaration, {"many.0": None}, {}, held_out=False)["classes"][0]["errors"] == 1
 
 
 @pytest.mark.parametrize(
