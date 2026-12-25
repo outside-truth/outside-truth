@@ -75,20 +75,19 @@ jobs:
           expect() {
             local status=$1 text=$2 got=0 said
             shift 2
-            echo "\$ $*"
-            said=$("$@" 2>&1) || got=$?
+            echo "\$ uv run outside-truth $*"
+            said=$(uv run outside-truth "$@" 2>&1) || got=$?
             echo "$said"
             if [[ $got != "$status" || $said != *"$text"* ]]; then
               echo "::error::Expected exit status $status and '$text', got exit status $got from: $*"
               exit 1
             fi
           }
-          tool="uv run outside-truth"
-          expect 0 "0 of 6 wrong" $tool measure "$TRUTH" --pipeline sound
-          expect 0 "0 of 7 wrong" $tool measure "$TRUTH" --pipeline sound --held-out
-          expect 1 "Wrong: numacc4.sd" $tool measure "$TRUTH" --pipeline planted-variance
-          expect 0 "reported as a failure" $tool break "$TRUTH" --pipeline sound
-          expect 1 "NOT REPORTED" $tool break "$TRUTH" --pipeline planted-no-end-check
-          expect 0 "current" $tool check sound.report.json
+          expect 0 "0 of 6 wrong" measure "$TRUTH" --pipeline sound
+          expect 0 "0 of 7 wrong" measure "$TRUTH" --pipeline sound --held-out
+          expect 1 "Wrong: numacc4.sd" measure "$TRUTH" --pipeline planted-variance
+          expect 0 "reported as a failure" break "$TRUTH" --pipeline sound
+          expect 1 "NOT REPORTED" break "$TRUTH" --pipeline planted-no-end-check
+          expect 0 "current:" check sound.report.json
           echo "# edited" >> examples/nist-strd/pipeline/tidy.py
-          expect 1 "files pipeline/tidy.py: changed" $tool check sound.report.json
+          expect 1 "files pipeline/tidy.py: changed" check sound.report.json
