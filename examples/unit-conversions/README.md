@@ -71,7 +71,7 @@ strict. The four small differences above are:
   the same factor as NIST's web page, except the electronvolt and the faraday, two measured constants that we left out.
   In the row of the thermochemical Btu the PDF has a wrong symbol, which [units.csv](units.csv) repeats.
   A [test](test_unit_conversions.py) gets NIST's factors for the ten units above from definitions.
-- **The names** that we ask each package for are in [names/](names), written by hand. They are the weakest point: a
+- **The names** that we ask each package for are in [names/](names). A coding agent wrote them. They are the weakest point: a
   "fathom" may be the survey fathom or the international one. A unit that a package lacks, or does not describe
   clearly, is not counted.
 

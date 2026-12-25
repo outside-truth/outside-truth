@@ -83,7 +83,7 @@ def test_the_reader_reads_every_pair(tmp_path):
     subprocess.run([sys.executable, *map(str, command)], cwd=HERE, check=True)
     cases = json.loads((tmp_path / "cases.json").read_text())
     assert len(cases) == 34
-    # Checked by eye against the file.
+    # Copied from the file by a coding agent.
     assert (cases["pair-01"], cases["pair-19"], cases["pair-34"]) == (2.0425, 31.9030, 0.9082)
     table = (tmp_path / "inputs" / "pairs.csv").read_text().splitlines()
     assert table[34] == "pair-34,2.0776,0.0795,-1.1350,0.9033,-0.0636,-0.5514"

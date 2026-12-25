@@ -94,7 +94,7 @@ def inputs(tmp_path):
 def test_the_reader_keeps_the_answers_from_the_pipeline(inputs, tmp_path):
     cases = json.loads((tmp_path / "cases.json").read_text())
     assert len(cases) == 128
-    # Read by eye from the table.
+    # Copied from the table by a coding agent.
     assert cases["wyoming.person.estimate.Total population"] == 587618
     assert cases["wyoming.housing.standard_error.For rent (VACS=1)"] == 627
     assert cases["vermont.housing.estimate.No cash rent (TEN=4)"] == 3782

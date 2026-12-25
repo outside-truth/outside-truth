@@ -1,0 +1,247 @@
+{
+  "format": 2,
+  "declaration": "../../examples/partial-correlation/truth.toml",
+  "pipeline": "pingouin-0-6-0",
+  "truth": {
+    "name": "partial correlations derived from NIST StRD linear regressions",
+    "source": "https://www.itl.nist.gov/div898/strd/lls/lls.shtml",
+    "version": "SRD 140, data last updated 2003",
+    "established_by": "NIST, for the estimates and standard errors; the partial correlations follow by an identity and are not printed by NIST",
+    "does_not_cover": [
+      "p-values, confidence intervals, semi-partial or rank correlations, or missing values",
+      "typical studies: the Wampler sets are generated from powers of one variable, as a stress test",
+      "how often real analyses are affected: the cases of one dataset share one matrix, and we chose the datasets",
+      "correlations of about 0.00000005 or less, such as Wampler5's x1 and x2: an answer of 0 would pass"
+    ]
+  },
+  "part": "open",
+  "cases": [
+    "longley.x1",
+    "longley.x2",
+    "longley.x3",
+    "longley.x4",
+    "longley.x5",
+    "longley.x6",
+    "wampler3.x1",
+    "wampler3.x2",
+    "wampler3.x3",
+    "wampler3.x4",
+    "wampler3.x5",
+    "wampler4.x1",
+    "wampler4.x2",
+    "wampler4.x3",
+    "wampler4.x4",
+    "wampler4.x5",
+    "longley_base_units.x1",
+    "longley_base_units.x2",
+    "longley_base_units.x3",
+    "longley_base_units.x4",
+    "longley_base_units.x5",
+    "longley_base_units.x6"
+  ],
+  "of_no_case": [],
+  "classes": [
+    {
+      "class": "Longley, as in NIST's file",
+      "cases": 6,
+      "errors": 2,
+      "not_scored": 0,
+      "measured": true,
+      "rate": 0.3333333333333333,
+      "interval": [
+        0.04327186829274153,
+        0.7772219044964879
+      ]
+    },
+    {
+      "class": "Longley, rescaled by us to people and dollars",
+      "cases": 6,
+      "errors": 6,
+      "not_scored": 0,
+      "measured": true,
+      "rate": 1.0,
+      "interval": [
+        0.5407418735601024,
+        1.0
+      ]
+    },
+    {
+      "class": "Wampler3",
+      "cases": 5,
+      "errors": 1,
+      "not_scored": 0,
+      "measured": true,
+      "rate": 0.2,
+      "interval": [
+        0.0050507633794680505,
+        0.7164179361180896
+      ]
+    },
+    {
+      "class": "Wampler4",
+      "cases": 5,
+      "errors": 0,
+      "not_scored": 0,
+      "measured": true,
+      "rate": 0.0,
+      "interval": [
+        0.0,
+        0.5218237501049814
+      ]
+    },
+    {
+      "class": "Wampler5",
+      "cases": 0,
+      "errors": 0,
+      "not_scored": 5,
+      "measured": false
+    }
+  ],
+  "wrong": [
+    {
+      "case": "longley.x1",
+      "expected": 0.05902226754440335,
+      "got": 0.059022368869408044
+    },
+    {
+      "case": "longley.x6",
+      "expected": 0.8011397162372049,
+      "got": 0.8011540615311903
+    },
+    {
+      "case": "wampler3.x1",
+      "expected": 0.00010924190252160318,
+      "got": 0.00010912373044536812
+    },
+    {
+      "case": "longley_base_units.x1",
+      "expected": 0.05902226754440335,
+      "got": -0.1857859938690654
+    },
+    {
+      "case": "longley_base_units.x2",
+      "expected": -0.3358038578524734,
+      "got": 0.7608196249839599
+    },
+    {
+      "case": "longley_base_units.x3",
+      "expected": -0.8095090449588814,
+      "got": -0.47355514453541314
+    },
+    {
+      "case": "longley_base_units.x4",
+      "expected": -0.8490839641874625,
+      "got": -0.5660229316193881
+    },
+    {
+      "case": "longley_base_units.x5",
+      "expected": -0.07513738046364069,
+      "got": -0.37618532139200456
+    },
+    {
+      "case": "longley_base_units.x6",
+      "expected": 0.8011397162372049,
+      "got": -0.7132722313179384
+    }
+  ],
+  "bound": {
+    "rules": {
+      "relative_tolerance": 0.0,
+      "absolute_tolerance": 5e-08,
+      "minimum_cases": 5,
+      "held_out": [
+        "wampler5.*",
+        "A fix is not to be tuned on the dataset with the widest range of scales. Here this only shows the mechanism: we had seen all the results."
+      ],
+      "reader's command": [
+        "{python}",
+        "read_partial_correlations.py",
+        "{truth}",
+        "{cases}",
+        "{inputs}"
+      ],
+      "reader read_partial_correlations.py": "4974fa34307fbc7717282dcb8008272c45a30996963859aaa8d5f8989a6a115d",
+      "class Longley, as in NIST's file": [
+        "longley.*"
+      ],
+      "class Longley, rescaled by us to people and dollars": [
+        "longley_base_units.*"
+      ],
+      "class Wampler3": [
+        "wampler3.*"
+      ],
+      "class Wampler4": [
+        "wampler4.*"
+      ],
+      "class Wampler5": [
+        "wampler5.*"
+      ],
+      "truth Longley.dat": "fc4b0c824f8f0b834eb8e7d1c4c7e0b3cebdd7987bcb085e8f5e1007582480ea",
+      "truth Wampler3.dat": "c5b025f6ebf0365de92d80e478ad826b01a6dfdafb71964ea8bae7eec993ce53",
+      "truth Wampler4.dat": "dcff32075a52ecf31af70dad340776237544b1a29b5034a40f8b3e6b607cf9c1",
+      "truth Wampler5.dat": "c4e260a6638db61287bfea75a2dd3b324c86c5d40931ddc6d8fab0c0305ffa39"
+    },
+    "steps": {
+      "design": [
+        "{python}",
+        "pipeline/design.py",
+        "{inputs}",
+        "{work}/table.csv"
+      ],
+      "correlate": [
+        "uv",
+        "run",
+        "--quiet",
+        "--isolated",
+        "--no-project",
+        "--no-build",
+        "--python",
+        "3.14",
+        "--with-requirements",
+        "requirements.txt",
+        "--with",
+        "pingouin==0.6.0",
+        "python",
+        "pipeline/correlate.py",
+        "{work}/table.csv",
+        "{results}"
+      ]
+    },
+    "files": {
+      "data/Longley.dat": "fc4b0c824f8f0b834eb8e7d1c4c7e0b3cebdd7987bcb085e8f5e1007582480ea",
+      "data/Wampler3.dat": "c5b025f6ebf0365de92d80e478ad826b01a6dfdafb71964ea8bae7eec993ce53",
+      "data/Wampler4.dat": "dcff32075a52ecf31af70dad340776237544b1a29b5034a40f8b3e6b607cf9c1",
+      "data/Wampler5.dat": "c4e260a6638db61287bfea75a2dd3b324c86c5d40931ddc6d8fab0c0305ffa39",
+      "pipeline/correlate.py": "50c9717b66e0914c7b1db235fa3e8c7ea8b2a8f4d58bcb1f24c1d78803f7ecad",
+      "pipeline/design.py": "e04529d15678e82c4874ad9bb1acaec923afdded4a1d24550b644b813a9355af",
+      "pipeline/versions.py": "e023d97540f8013087219d09c25988971bc7c839169fa59e463dc7075bc97f15",
+      "read_partial_correlations.py": "4974fa34307fbc7717282dcb8008272c45a30996963859aaa8d5f8989a6a115d",
+      "requirements.txt": "47805560fd4041c2dcd244f38c77b855203fdfcce58d8d6052ef8d0a39d36223",
+      "truth.toml": "2ee05ccb5b67bfa55b2dd25a52bc02b1d2c3ab5c0813a7ff1f991786a9f179d0"
+    },
+    "tools": {
+      "python": "Python 3.14.7",
+      "pingouin 0.6.0 and what it runs with": "python 3.14.7\ncontourpy 1.3.3\ncycler 0.12.1\nfonttools 4.62.1\njoblib 1.5.3\nkiwisolver 1.5.0\nmatplotlib 3.10.8\nnumpy 2.4.4\npackaging 26.0\npandas 3.0.1\npandas-flavor 0.8.1\npatsy 1.0.2\npillow 12.1.1\npingouin 0.6.0\npyparsing 3.3.2\npython-dateutil 2.9.0.post0\nscikit-learn 1.8.0\nscipy 1.17.1\nseaborn 0.13.2\nsix 1.17.0\nstatsmodels 0.14.6\ntabulate 0.10.0\nthreadpoolctl 3.6.0\nxarray 2026.2.0",
+      "pingouin 0.6.1 and what it runs with": "python 3.14.7\ncontourpy 1.3.3\ncycler 0.12.1\nfonttools 4.62.1\njoblib 1.5.3\nkiwisolver 1.5.0\nmatplotlib 3.10.8\nnumpy 2.4.4\npackaging 26.0\npandas 3.0.1\npandas-flavor 0.8.1\npatsy 1.0.2\npillow 12.1.1\npingouin 0.6.1\npyparsing 3.3.2\npython-dateutil 2.9.0.post0\nscikit-learn 1.8.0\nscipy 1.17.1\nseaborn 0.13.2\nsix 1.17.0\nstatsmodels 0.14.6\ntabulate 0.10.0\nthreadpoolctl 3.6.0\nxarray 2026.2.0"
+    },
+    "platform": {
+      "system": "Darwin arm64"
+    },
+    "outside_truth": {
+      "__init__.py": "c1cde4a3af31aa36f33e95b387554aaf630f7b9d75b61f1d5ee6d102f7eb1beb",
+      "binding.py": "84bb1dd883742e6e3dab2c81e96b18577be1e5060c1a67f2393b2b4af9e0837d",
+      "breaking.py": "93b77cf1407c7007d146598f1f97cdb5dd55ae1bf93dcca63812c10c8c6acf8f",
+      "cli.py": "cb1eaf34d6abb0a4ff0c0523a34e763bb4cfb4a8269fc89edc52dcfdee777e2a",
+      "declaration.py": "c279f8725911e9eca77964c309a2467c258392c530867b72b8c1319c0780a5f1",
+      "interval.py": "39dcff73453e6f705a12280a4183bd1d9b536b51f9a685d864e618053e7e8438",
+      "running.py": "5e22cbcb942232b85c3dcb18e420bd4c9790c6533d51961660033d72790226ad",
+      "scoring.py": "2196cdccaf461c5af3128601fdb32fabb4bf9fce710c1db4b1b07fa0ec9b97b2"
+    }
+  },
+  "imported": [
+    [],
+    []
+  ],
+  "not_bound": [],
+  "rules_changed": []
+}
