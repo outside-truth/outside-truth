@@ -53,6 +53,7 @@ def score(
         },
         "part": "held-out" if held_out else "open",
         "cases": scored,
+        "of_no_case": sorted(answers.keys() - expected.keys()),
         "classes": rows,
     }
     if not held_out:

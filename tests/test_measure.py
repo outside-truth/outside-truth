@@ -388,3 +388,45 @@ def test_a_tolerance_that_is_no_size_is_refused(tmp_path, capsys, key, value):
     declaration.write_text(text.replace(f"{key} = 0", f"{key} = {value}"))
     assert measure(declaration) == (2, None)
     assert f"{key} must be a finite number, 0 or more" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("relative", "absolute", "said"),
+    [
+        ("1e-6", "0", "within 0.0001% of the truth"),
+        ("0", "0.5", "within 0.5 of the truth"),
+        ("0.01", "0.00005", "within 5e-05 or 1% of the truth"),
+        ("0", "0", "equal to the truth"),
+    ],
+)
+def test_the_tolerance_is_printed(tmp_path, capsys, relative, absolute, said):
+    declaration = write_project(tmp_path / "p")
+    tolerances = f"relative_tolerance = {relative}\nabsolute_tolerance = {absolute}"
+    text = declaration.read_text().replace("relative_tolerance = 1e-6", tolerances)
+    declaration.write_text(text)
+    measure(declaration)
+    assert f"Right if:  {said}\n" in capsys.readouterr().out
+
+
+def test_answers_that_belong_to_no_case_are_named(tmp_path, capsys):
+    declaration = write_project(tmp_path / "p", wrong="{}; answers |= {'x.2': 1, 'x.1': 2}")
+    status, report = measure(declaration)
+    assert (status, report["of_no_case"]) == (0, ["x.1", "x.2"])
+    assert "Answers that belong to no case of the truth: 2 (x.1, x.2)\n" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("does", ["print(time.time_ns())", "print(sys.pycache_prefix)"])
+def test_a_version_that_differs_each_time_is_named(tmp_path, capsys, does):
+    declaration = write_project(tmp_path / "p")
+    command = f'["{{python}}", "-c", "import sys, time; {does}"]'
+    declaration.write_text(declaration.read_text().replace('["{python}", "--version"]', command))
+    assert measure(declaration) == (2, None)
+    assert "changed while the pipeline ran: tools python: was " in capsys.readouterr().err
+
+
+def test_the_reason_why_a_version_command_failed_is_said(tmp_path, capsys):
+    declaration = write_project(tmp_path / "p")
+    command = """["{python}", "-c", "import sys; sys.exit('trying\\\\nno network')"]"""
+    declaration.write_text(declaration.read_text().replace('["{python}", "--version"]', command))
+    assert measure(declaration) == (2, None)
+    assert "python gives no version: exit status 1: no network\n" in capsys.readouterr().err

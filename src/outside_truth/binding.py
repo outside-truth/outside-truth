@@ -52,8 +52,9 @@ def _version(name: str, command: list[str], root: Path, strict: bool) -> str:
     except OSError as error:
         reason = str(error)
     else:
-        said = (done.stdout + done.stderr).strip()
-        reason = f"exit status {done.returncode}"
+        # On stderr some tools print a notice or a time, and some only their version.
+        said = done.stdout.strip() or done.stderr.strip()
+        reason = ": ".join([f"exit status {done.returncode}", *done.stderr.splitlines()[-1:]])
         if done.returncode == 0 and said:
             return said
     if strict:

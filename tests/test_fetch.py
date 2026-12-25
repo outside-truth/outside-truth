@@ -251,3 +251,14 @@ def test_a_redirect_away_from_https_is_refused_before_it_is_followed(tmp_path, m
     assert cli.main(["fetch", str(declaration)]) == 2
     assert asked == ["https://example.org/doubles.json"]
     assert "leads on to http://example.org/x, which is not https" in capsys.readouterr().err
+
+
+def test_a_file_without_an_address_can_be_used_but_not_fetched(tmp_path, capsys):
+    declaration = write_project(tmp_path / "p")
+    text = declaration.read_text()
+    declaration.write_text(text.replace('url = "https://example.org/doubles.json"\n', ""))
+    assert cli.main(["measure", str(declaration), "--report", str(tmp_path / "r.json")]) == 0
+    assert cli.main(["fetch", str(declaration)]) == 0
+    (declaration.parent / "data" / "doubles.json").unlink()
+    assert cli.main(["fetch", str(declaration)]) == 2
+    assert "the declaration gives no url to fetch it from" in capsys.readouterr().err

@@ -45,6 +45,10 @@ def print_report(declaration: Declaration, report: dict[str, Any]) -> None:
     print(f"           established by {declaration.established_by}")
     print(f"Pipeline:  {report['pipeline']}: {' > '.join(report['bound']['steps'])}")
     print(f"Part:      {report['part']}")
+    absolute, relative = declaration.absolute_tolerance, declaration.relative_tolerance
+    widths = [f"{absolute:g}"] * (absolute > 0) + [f"{100 * relative:g}%"] * (relative > 0)
+    within = f"within {' or '.join(widths)} of" if widths else "equal to"
+    print(f"Right if:  {within} the truth")
     print()
     width = max(len(row["class"]) for row in report["classes"])
     for row in report["classes"]:
@@ -54,6 +58,8 @@ def print_report(declaration: Declaration, report: dict[str, Any]) -> None:
     for case in report.get("wrong", []):
         got = "no answer" if case["got"] is None else repr(case["got"])
         print(f"Wrong: {case['case']}: the truth is {case['expected']!r}, the pipeline gave {got}")
+    if extra := report["of_no_case"]:
+        print(f"Answers that belong to no case of the truth: {len(extra)} ({few(extra)})")
     if declaration.held_out:
         print(f"Held out because: {declaration.held_out_reason}")
     for group in ("files", "tools"):
@@ -81,7 +87,8 @@ def fetch(args: argparse.Namespace) -> int:
             print(f"{f.path}: already here, sha256 as declared")
             continue
         if not f.url.startswith("https://"):
-            raise TruthError(f"{f.path}: only https is fetched, not {f.url}")
+            none = "the declaration gives no url to fetch it from"
+            raise TruthError(f"{f.path}: {f'only https is fetched, not {f.url}' if f.url else none}")
         # A declaration may be someone else's, and a link in it must not lead the write elsewhere.
         place = path.resolve()
         plain_place(f.path, os.path.relpath(place, declaration.root))

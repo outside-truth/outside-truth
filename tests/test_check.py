@@ -121,15 +121,25 @@ def test_every_line_of_a_version_is_bound_and_only_the_changed_one_is_named(tmp_
     assert "numpy" not in out
 
 
-def test_what_a_version_command_says_on_stderr_is_bound_too(tmp_path):
+def test_a_notice_beside_a_version_is_not_bound(tmp_path):
+    declaration = write_project(tmp_path / "p")
+    text = declaration.read_text()
+    command = '"-c", "import sys, time; print(1); print(time.time_ns(), file=sys.stderr)"]'
+    declaration.write_text(text.replace('"--version"]', command))
+    report = tmp_path / "out.report.json"
+    assert main(["measure", str(declaration), "--report", str(report)]) == 0
+    assert main(["check", str(report)]) == 0
+
+
+def test_a_version_that_is_only_on_stderr_is_bound(tmp_path):
     declaration = write_project(tmp_path / "p")
     text = declaration.read_text()
     declaration.write_text(text.replace('"--version"]', '"versions.py"]'))
     versions = declaration.parent / "versions.py"
-    versions.write_text("import sys; print('tool'); print('1.0', file=sys.stderr)")
+    versions.write_text("import sys; print('1.0', file=sys.stderr)")
     report = tmp_path / "out.report.json"
     assert main(["measure", str(declaration), "--report", str(report)]) == 0
-    versions.write_text("import sys; print('tool'); print('2.0', file=sys.stderr)")
+    versions.write_text("import sys; print('2.0', file=sys.stderr)")
     assert main(["check", str(report)]) == 1
 
 

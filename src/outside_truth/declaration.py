@@ -171,7 +171,7 @@ def load(path: Path) -> Declaration:
         "[truth] read",
     )
     files = [
-        TruthFile(**_take(f, "[[truth.file]]", path=str, url=str, sha256=str))
+        TruthFile(**_take(f, "[[truth.file]]", path=str, url=(str, ""), sha256=str))
         for f in truth["file"]
     ]
     if not files:
