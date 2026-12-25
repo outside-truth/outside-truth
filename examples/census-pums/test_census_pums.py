@@ -141,7 +141,7 @@ def test_a_cut_table_is_reported_only_by_the_count_check(pypums, capsys):
 
 
 @needs_census
-def test_half_a_table_still_looks_like_a_state(pypums, inputs, tmp_path):
+def test_half_a_table_moves_some_shares_and_not_others(pypums, inputs, tmp_path):
     """The figures that the README gives for the cut table."""
     table, results = tmp_path / "table.csv", tmp_path / "half.json"
     subprocess.run([sys.executable, "pipeline/select_records.py", inputs, table], cwd=HERE)
@@ -154,9 +154,8 @@ def test_half_a_table_still_looks_like_a_state(pypums, inputs, tmp_path):
     def figures(answers):
         people = answers["wyoming.person.estimate.Total population"]
         men = answers["wyoming.person.estimate.Total males (SEX=1)"]
-        homes = answers["wyoming.housing.estimate.Total occupied units"]
-        owned = answers["wyoming.housing.estimate.Owner occupied units (TEN in 1,2)"]
-        return people, f"{men / people:.1%}", f"{owned / homes:.1%}"
+        in_group_quarters = answers["wyoming.person.estimate.GQ population (RELSHIPP=37-38)"]
+        return people, f"{men / people:.1%}", f"{in_group_quarters / people:.1%}"
 
-    assert figures(whole) == (587618, "51.3%", "71.6%")
-    assert figures(half) == (275100, "51.5%", "72.8%")
+    assert figures(whole) == (587618, "51.3%", "2.3%")
+    assert figures(half) == (275100, "51.5%", "5.0%")

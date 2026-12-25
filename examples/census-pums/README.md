@@ -1,22 +1,25 @@
 # Survey data against the Census Bureau's own table
 
-Every year the US Census Bureau publishes anonymised survey records, and with them a table of
-[estimates and standard errors for user verification](https://www.census.gov/programs-surveys/acs/microdata/documentation/2024.html),
-so that people can check their own processing. This example does that check. The records are recoded by a step of
-ours, and [PyPUMS](https://github.com/chekos/pypums) 0.3.1 turns them into weighted totals and standard errors.
+Every year the US Census Bureau publishes anonymised survey records, and with them a
+[table of estimates and standard errors](https://www.census.gov/programs-surveys/acs/microdata/documentation/2024.html),
+so that people can check their own processing. Here two pieces of code meet that table:
 
-**Nothing was wrong.** All 64 published figures for Wyoming came out right on the first run, and so did all 64 for
-Vermont, which was held out and scored afterwards.
+- **The estimates judge our own [first step](pipeline/select_records.py)**, which decides who counts as "Age 0-4" and which home
+  as "For rent". The package only adds up the weights.
+- **The standard errors judge [PyPUMS](https://github.com/chekos/pypums) 0.3.1**, a public package, which computes them from the
+  80 replicate weights of each record.
+
+**Nothing was wrong:** 64 of 64 estimates and 64 of 64 standard errors, for Wyoming and Vermont together. Vermont was held out.
 
 The commits that added this part of PyPUMS name a coding agent as co-author
 ([pull request 299](https://github.com/chekos/pypums/pull/299)). The project's
-[own test of a standard error](https://github.com/chekos/pypums/blob/v0.3.1/tests/test_to_survey.py) asks that it be
-above zero, which most wrong formulas would pass. Now there is evidence from outside for the formula.
+[guide](https://github.com/chekos/pypums/blob/v0.3.1/docs/guides/survey-design.md) states the Bureau's formula, and here the code
+gave the Bureau's numbers.
 
 ## Run it
 
-This downloads 4 MB of data, and 50 to 80 MB of packages into uv's cache, with Python 3.14 if there is none. The
-outputs are cut to the lines that matter; they come from an Apple M4 Pro with macOS 27.3.
+This downloads 4 MB of data, and 50 to 80 MB of packages into uv's cache, with Python 3.14 if there is none. Outputs are cut
+to the lines that matter, and come from an Apple M4 Pro with macOS 27.3.
 
 ```bash
 uv run outside-truth fetch examples/census-pums/truth.toml
@@ -30,17 +33,11 @@ uv run outside-truth measure examples/census-pums/truth.toml --pipeline sound
   housing standard errors  0 of 12 wrong (0%), 95% interval 0% to 26%
 ```
 
-With `--held-out`, for Vermont, the four lines are the same.
-
-- **The estimates judge our [first step](pipeline/select_records.py)**: which records count as "Age 0-4" or "For rent".
-  PyPUMS only adds up their weights.
-- **The standard errors judge PyPUMS**: it takes the 80 replicate weights that come with each record, and applies the
-  formula of the Bureau's [user guide](https://www2.census.gov/programs-surveys/acs/tech_docs/pums/2024ACS_PUMS_User_Guide.pdf).
+That is Wyoming. With `--held-out`, for Vermont, the four lines are the same.
 
 ## A planted fault that the estimates do not show
 
-`planted-scale` is **wrong on purpose**: it passes PyPUMS a scale of 1/80 where the Bureau says 4/80. Every
-estimate stays right, and every standard error is half of what it should be.
+`planted-scale` is **wrong on purpose**: it multiplies by 1/80 where the Bureau says 4/80, which halves every standard error.
 
 ```bash
 uv run outside-truth measure examples/census-pums/truth.toml --pipeline planted-scale
@@ -53,8 +50,7 @@ uv run outside-truth measure examples/census-pums/truth.toml --pipeline planted-
   housing standard errors  12 of 12 wrong (100%), 95% interval 74% to 100%
 ```
 
-The other three standard errors are zero, and half of zero is still right. Counted in one class, this would be "29 of
-64 wrong". Kept apart, the classes show that the recoding is sound and the error calculation is not.
+The other three standard errors are zero, and half of zero is still right.
 
 ## Half a table
 
@@ -69,41 +65,31 @@ uv run outside-truth break examples/census-pums/truth.toml --pipeline planted-no
       exit status 0 and a full result; 116 of 128 answers changed
 ```
 
-Half of the table gives Wyoming 275,100 people in place of 587,618. Somebody who does not know the state may not
-notice, because the shares still look right: 51.5% are male (whole table: 51.3%), and 72.8% of the occupied homes are
-owned (71.6%). The sound version compares its rows with the
-[number of records](https://www2.census.gov/programs-surveys/acs/tech_docs/pums/estimates/pums_record_count_24.csv) that
-the Bureau publishes for each file, and stops:
+Wyoming now has 275,100 people instead of 587,618. Many shares hardly move: 51.5% are male, against 51.3%. But the share living
+in group quarters, such as nursing homes and student halls, doubles from 2.3% to 5.0%. The table is sorted by serial number,
+which puts them first, so the cut removes none of them. Neither figure looks impossible.
 
-```bash
-uv run outside-truth break examples/census-pums/truth.toml --pipeline sound
-```
-
-```
-  select (4070863 of 8142502 bytes kept): reported as a failure
-      step estimate: exit status 1: the table has {'vermont.housing': 2073, …
-```
+The sound version compares its rows with the
+[number of records](https://www2.census.gov/programs-surveys/acs/tech_docs/pums/estimates/pums_record_count_24.csv) that the
+Bureau publishes, and stops.
 
 ## What this does not show
 
-- **Only weighted totals of two small states in one year.** No means, medians, regressions or joined files. PyPUMS's
-  download from the Census API is not used, because it needs a key: the files come from the Bureau's site.
-- **The rows are not independent**, as the intervals assume. They come from the same records, and some follow from
-  others: owners and renters add up to occupied homes.
-- **What was fixed before the first run:** the states, the characteristics, the classes, the recoding and the
-  tolerance of 0.5, since the table is rounded to whole numbers. We had read the table and PyPUMS's source by then.
-- **The mapping is partly ours.** Most names in the table hold the variable and its codes. For ages, occupied and vacant
-  homes we took the variables from the Bureau's
+- **Only weighted totals, for two small states and one year.** No means, medians or regressions, and not PyPUMS's own download.
+- **The rows are not independent**, as the intervals assume: owners and renters add up to occupied homes.
+- **Half of the mapping is ours.** 16 of the table's 32 names hold the variable and its codes. For the rest, such as ages and
+  vacant homes, we used the Bureau's
   [data dictionary](https://www2.census.gov/programs-surveys/acs/tech_docs/pums/data_dict/PUMS_Data_Dictionary_2024.txt).
+- **Not blind.** The recoding, the classes and the tolerance (0.5, as the table is rounded) were fixed before the first run, but
+  we had read the table and PyPUMS's source.
 
-The check itself is not new. The guide of the R package
-[tidycensus](https://github.com/walkerke/tidycensus/blob/master/vignettes/pums-data.Rmd) compares three figures with the
-same table. This example compares every row for its two states, by class.
+The check is not new: the guide of the R package
+[tidycensus](https://github.com/walkerke/tidycensus/blob/master/vignettes/pums-data.Rmd) compares three estimates and their
+standard errors with the same table.
 
 ## The data
 
-U.S. Census Bureau, 2024 American Community Survey 1-year Public Use Microdata Sample. The files are downloaded, checked
-against a pinned sha256, and not copied into this repository. We found no terms beside the files. The Bureau's
-[terms for its API](https://www.census.gov/data/developers/about/terms-of-service.html) forbid using such data to identify
-anyone, and we keep to that: the example prints totals and numbers of records, and no single record. The Census Bureau
-does not endorse this example, and neither does the maintainer of PyPUMS.
+U.S. Census Bureau, 2024 American Community Survey 1-year Public Use Microdata Sample. It is downloaded, checked against a pinned
+sha256, and not copied here. We found no terms beside the files. We keep to the Bureau's
+[terms for its API](https://www.census.gov/data/developers/about/terms-of-service.html): nobody is to be identified, and no single
+record is printed. Neither the Bureau nor PyPUMS's maintainer endorses this example.
