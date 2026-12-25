@@ -1,31 +1,59 @@
-# Outside Truth
+# Outside Truth: check a pipeline against answers it did not write
 
-**An early prototype (0.0.1).** The declaration format will change.
+Outside Truth measures how often a data or analysis pipeline is wrong, using reference data that
+neither its author nor a coding agent wrote. When the same person or agent writes a pipeline and its
+tests, passing tests show that the two agree, not that the result is right.
 
-When the same person or coding agent writes both a pipeline and its tests, passing tests show that
-the two agree. They do not show that the result is right. Many fields have something better:
-certified datasets, reference samples and spike-ins whose answers other people established.
+<!-- Lead example: start. Everything up to "end" can be replaced on its own. -->
 
-This tool checks a pipeline against such a truth. It
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/planted-fault-dark.svg">
+  <img src="docs/images/planted-fault-light.svg" width="560" alt="A standard deviation with a planted fault passes 4 easy tests, but gives 0.0 where NIST certifies 0.1.">
+</picture>
 
-- **measures** errors out of cases for each class of result, with an interval;
-- **says "not measured"** when a class has too few cases, instead of giving a rate;
-- **binds** the report to the versions and hashes it was measured on, and says "stale" when they change;
-- **breaks** a step on purpose, by cutting its output short, and shows whether a later step reported a failure.
+This standard deviation is **wrong on purpose**. It passes four easy tests, which were written by hand
+to be easy, and gives 0.0 where NIST certifies 0.1. Part of the real output:
 
-It needs Python 3.11 or newer and [uv](https://docs.astral.sh/uv/). The tool has no runtime
-dependencies.
+```
+mean, deviation, autocorrelation  1 of 6 wrong (17%), 95% interval 0.42% to 64%
+regression coefficients           not measured: 0 cases in this part and 7 in the other, the minimum is 5
+…
+Wrong: numacc4.sd: the truth is 0.1, the pipeline gave 0.0
+```
+
+Run it yourself. You need Git, [uv](https://docs.astral.sh/uv/) and a network connection:
+
+```bash
+git clone https://github.com/outside-truth/outside-truth && cd outside-truth &&
+  uv run outside-truth fetch examples/nist-strd/truth.toml &&
+  uv run outside-truth measure examples/nist-strd/truth.toml --pipeline planted-variance
+```
+
+It ends with exit status 1, because it found the error.
+
+<!-- Lead example: end. -->
+
+**Early prototype (0.0.1).** It has only been tried on small examples, and the declaration format will
+change. Whether this catches more than the tests a coding agent writes is an open question, not a result.
+What already exists: [a dated audit of 17 published skills](docs/audit.md) and
+[related tools](#related-tools).
+
+**Who wrote the code.** Coding agents wrote it under the author's direction. A separate agent session
+reviewed it and found 12 blocking defects, all fixed before publication. No independent person has
+reviewed it yet.
 
 ## Try it
 
 The example runs a small statistics pipeline against three of NIST's
 [Statistical Reference Datasets](https://www.itl.nist.gov/div898/strd/), whose answers NIST certified.
-Every output below was produced by the command above it, on an Apple M4 Pro with macOS 27.3 and Python 3.14.7.
-The commands take less than five seconds in total there, once the environment is installed.
+It needs [uv](https://docs.astral.sh/uv/) and Python 3.11 or newer, which uv can install. The tool has
+no runtime dependencies.
 
-```bash
-uv sync
-```
+Every output on this page was produced by the command above it, on an Apple M4 Pro with macOS 27.3 and
+Python 3.14.7. A line with only `…` marks lines left out. The commands take less than five seconds in
+total there, once the environment is installed.
+
+Download NIST's files first, from the repository's folder. If they are there already, the command says so:
 
 ```bash
 uv run outside-truth fetch examples/nist-strd/truth.toml
@@ -37,75 +65,13 @@ NumAcc4.dat: downloaded, sha256 as declared
 Longley.dat: downloaded, sha256 as declared
 ```
 
-### A sound pipeline
+## What each function does
 
-```bash
-uv run outside-truth measure examples/nist-strd/truth.toml --pipeline sound
-```
-
-```
-Truth:     NIST Statistical Reference Datasets (StRD), version SRD 140, data last updated 2003
-           established by NIST's Statistical Engineering Division and Mathematical and Computational Sciences Division
-Pipeline:  sound
-Part:      open
-
-  mean, deviation, autocorrelation  0 of 6 wrong (0%), 95% interval 0% to 46%
-  regression coefficients           not measured: 0 cases in this part and 7 in the other, the minimum is 5
-  regression standard errors        not measured: 0 cases in this part and 7 in the other, the minimum is 5
-  regression fit                    not measured: 0 cases in this part and 2 in the other, the minimum is 5
-
-16 held-out cases were not scored in this run.
-Held out because: The regression is not to be tuned on the one dataset that can judge it.
-Bound files: data/Longley.dat, data/NumAcc4.dat, data/PiDigits.dat, pipeline/planted_faults.py, pipeline/statistics_sound.py, pipeline/summarise.py, pipeline/tidy.py, read_strd.py, truth.toml
-Bound tools: python
-The intervals treat the cases as independent draws. This truth does not cover:
-  - missing values, weights, or input that is not a clean column of numbers
-  - any dataset but these three: NIST itself says that passing its datasets does not imply the same for yours
-  - NIST's analysis of variance table for Longley, which this example does not read
-
-Report: sound.report.json
-```
-
-Six right answers out of six are weak evidence: the interval still allows an error rate of up to 46%.
-One of the six, NumAcc4's mean, is a weak case besides: with a relative tolerance of 1e-6, a mean of
-10000000.2 may be off by about 10.
-The regression is held out, so nothing is said about it until you ask for that part:
-
-```bash
-uv run outside-truth measure examples/nist-strd/truth.toml --pipeline sound --held-out
-```
-
-```
-Truth:     NIST Statistical Reference Datasets (StRD), version SRD 140, data last updated 2003
-           established by NIST's Statistical Engineering Division and Mathematical and Computational Sciences Division
-Pipeline:  sound
-Part:      held-out
-
-  mean, deviation, autocorrelation  not measured: 0 cases in this part and 6 in the other, the minimum is 5
-  regression coefficients           0 of 7 wrong (0%), 95% interval 0% to 41%
-  regression standard errors        0 of 7 wrong (0%), 95% interval 0% to 41%
-  regression fit                    not measured: 2 cases, the minimum is 5
-
-6 open cases were not scored in this run.
-Held out because: The regression is not to be tuned on the one dataset that can judge it.
-Bound files: data/Longley.dat, data/NumAcc4.dat, data/PiDigits.dat, pipeline/planted_faults.py, pipeline/statistics_sound.py, pipeline/summarise.py, pipeline/tidy.py, read_strd.py, truth.toml
-Bound tools: python
-The intervals treat the cases as independent draws. This truth does not cover:
-  - missing values, weights, or input that is not a clean column of numbers
-  - any dataset but these three: NIST itself says that passing its datasets does not imply the same for yours
-  - NIST's analysis of variance table for Longley, which this example does not read
-
-Report: sound.held-out.report.json
-```
-
-"Regression fit" has two cases, under the declared minimum of five, so it gets no rate.
-
-### A planted fault that easy tests miss
+### Measure: errors out of cases, with an interval
 
 `planted-variance` is **wrong on purpose**. It computes the standard deviation with the one-pass
-textbook formula, which loses its precision when the mean is much larger than the spread.
-[Tests on easy numbers](examples/nist-strd/test_easy_numbers.py) pass for the sound version and for
-this one. NIST's NumAcc4 does not:
+textbook formula, which loses its precision when the mean is much larger than the spread. This is a full
+report:
 
 ```bash
 uv run outside-truth measure examples/nist-strd/truth.toml --pipeline planted-variance
@@ -141,10 +107,50 @@ The command exits with status 1. Two things to know about this demonstration:
   stops the program. The planted version adds `max(…, 0)`, which looks like a sensible guard and turns
   that loud failure into a standard deviation of 0. See
   [planted_faults.py](examples/nist-strd/pipeline/planted_faults.py).
-- The easy tests were written by hand to be easy. They say nothing about the tests a coding agent
-  writes. Whether this method catches more than those is an open question, not a result.
+- [Tests on easy numbers](examples/nist-strd/test_easy_numbers.py) pass for the sound version and for this
+  one. They were written by hand to be easy, and say nothing about the tests a coding agent writes.
 
-### A report goes stale
+The sound pipeline gets all six right:
+
+```bash
+uv run outside-truth measure examples/nist-strd/truth.toml --pipeline sound
+```
+
+```
+…
+  mean, deviation, autocorrelation  0 of 6 wrong (0%), 95% interval 0% to 46%
+…
+```
+
+Six right answers out of six are weak evidence: the interval still allows an error rate of up to 46%.
+One of the six, NumAcc4's mean, is a weak case besides: with a relative tolerance of 1e-6, a mean of
+10000000.2 may be off by about 10.
+
+### "Not measured": no rate from too few cases
+
+A class with fewer cases than the declared minimum gets no rate. The regression is also held out, so
+nothing is said about it until you ask for that part:
+
+```bash
+uv run outside-truth measure examples/nist-strd/truth.toml --pipeline sound --held-out
+```
+
+```
+…
+Part:      held-out
+
+  mean, deviation, autocorrelation  not measured: 0 cases in this part and 6 in the other, the minimum is 5
+  regression coefficients           0 of 7 wrong (0%), 95% interval 0% to 41%
+  regression standard errors        0 of 7 wrong (0%), 95% interval 0% to 41%
+  regression fit                    not measured: 2 cases, the minimum is 5
+…
+```
+
+"Regression fit" has two cases, under the declared minimum of five.
+
+### Check: a report goes stale
+
+A report is bound to the versions and hashes it was measured on.
 
 ```bash
 uv run outside-truth check sound.report.json
@@ -162,7 +168,7 @@ stale: this report does not hold for what is here now
   files pipeline/tidy.py: changed
 ```
 
-### A step cut short
+### Break: a step cut short
 
 `break` runs the pipeline unbroken first. Then, for each step but the last, it runs the pipeline again,
 cuts that step's output to its first half, as a full disk might, and lets the following steps go on.
@@ -232,8 +238,39 @@ files must have such names for every command, not only for `fetch`.
 Exit status: 0, nothing wrong was found; 1, an error, a stale report or a cut that no step reported was
 found; 2, the tool could not tell, which includes a pipeline that failed and a run that measured no class.
 
+### With a coding agent
+
 [skills/outside-truth/SKILL.md](skills/outside-truth/SKILL.md) is a draft skill that steers a coding
 agent to look for an outside truth before it writes tests. It has not been evaluated.
+
+## Related tools
+
+For DNA variants use [hap.py](https://github.com/Illumina/hap.py), and for proteomics see
+[ProteoBench](https://github.com/Proteobench/ProteoBench): they know their fields.
+[SciUnit](https://github.com/scidash/sciunit) tests scientific models against data.
+[cosmic-ray](https://github.com/sixty-north/cosmic-ray) and [mutmut](https://github.com/boxed/mutmut)
+check whether your tests notice damaged code.
+[vaibify](https://github.com/RoryBarnes/vaibify/blob/main/docs/testing.md) and
+[Omnibenchmark](https://docs.omnibenchmark.org/latest/howto/) notice when a passed check has gone out of
+date. Outside Truth joins small versions of these ideas around one declared truth. It replaces none of
+them.
+
+Published skills also tell coding agents how to verify scientific code. The [audit](docs/audit.md)
+describes 17 of them, as they were on 25 December 2026.
+
+## Questions
+
+**How do I check scientific code that an AI wrote?** Look for answers that neither you nor the agent
+produced. Fix the tolerance and the classes of result before the first run, then count the errors. Say
+which classes stay unmeasured. This checks only the kinds of case that the truth covers.
+
+**What counts as an outside truth?** An answer that someone else established, by a route that does not
+go through your code: a certified dataset, a measured reference sample, a spike-in of known amount, or
+published worked values. Your pipeline's earlier output does not count, nor do numbers that you or the
+agent computed. Another tool's output is weaker evidence, because two tools can share a mistake.
+
+**Does it catch more than an agent's own tests?** Not known. A
+[draft protocol](docs/experiment-protocol.md) describes how to find out.
 
 ## What does not work yet
 
@@ -273,8 +310,11 @@ uv run ruff format --check
 ```
 
 Four tests of the example need NIST's files, and are skipped with that reason until `fetch` has run.
+The picture at the top is drawn from a real run by
+[docs/images/make_picture.py](docs/images/make_picture.py). [CONTRIBUTING.md](CONTRIBUTING.md) says what
+helps most.
 
-## NIST's data
+## Data and licence
 
 The files are downloaded from NIST and checked against a pinned sha256. They are not copied into this
 repository: they belong to a NIST Standard Reference Database (SRD 140,
@@ -282,6 +322,5 @@ repository: they belong to a NIST Standard Reference Database (SRD 140,
 [terms](https://www.nist.gov/open/license) allow for copyright in such databases, unlike in most of
 its other data. NIST does not endorse this tool.
 
-## Licence
-
-MIT, for the code and the skill. See [LICENSE](LICENSE).
+The code and the skill are under the MIT licence: see [LICENSE](LICENSE). The
+[audit](docs/audit.md) is under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
