@@ -53,14 +53,21 @@ open. No independent person has reviewed any of it.
 You need [uv](https://docs.astral.sh/uv/) and Python 3.11 or newer, which uv can install. The tool has no runtime
 dependencies. The examples:
 
-- **A real bug**, shown above: two releases of blessed against 34 published pairs, in
+- **The bug shown above**: two releases of blessed against 34 published pairs, in
   [examples/ciede2000](examples/ciede2000/README.md). The releases and their dependencies go into uv's cache.
+- **A second real bug**, also found by others and already fixed, in
+  [examples/partial-correlation](examples/partial-correlation/README.md).
+  [pingouin](https://pingouin-stats.org) is a statistics package for researchers. On NIST's Longley data, which we
+  rewrote in people and dollars, version 0.6.0 gets 6 of 6 partial correlations wrong, 3 of them with the wrong
+  sign. Version 0.6.1 gets all 6 right. The expected values are derived from NIST's certified ones; NIST does not
+  print them. The input is numerically hard, and we chose it after seeing results. It says nothing about how often
+  real analyses are affected. The first run downloads about 70 MB.
 - **Planted faults**, wrong on purpose: a small statistics pipeline against three of NIST's
   [Statistical Reference Datasets](https://www.itl.nist.gov/div898/strd/), whose answers NIST certified, in
   [examples/nist-strd](examples/nist-strd/truth.toml). The rest of this page uses it.
 
 All outputs here are real, from an Apple M4 Pro with macOS 27.3 and Python 3.14.7. A line with only `…` marks
-lines left out. Download NIST's files first, from the repository's folder:
+lines left out. Download the planted example's files first, from the repository's folder:
 
 ```bash
 uv run outside-truth fetch examples/nist-strd/truth.toml
@@ -84,13 +91,13 @@ Wrong: numacc4.sd: the truth is 0.1, the pipeline gave 0.0
 
 This fault is **planted**. `planted-variance` computes the standard deviation with the one-pass textbook formula,
 which loses its precision when the mean is much larger than the spread. On its own that formula fails loudly here:
-it gives a negative variance, and the square root stops the program. The planted version adds `max(…, 0)`, which
+a negative variance stops the program. The planted version adds `max(…, 0)`, which
 looks sensible and turns the failure into a [quiet 0](examples/nist-strd/pipeline/planted_faults.py).
 [Easy tests](examples/nist-strd/test_easy_numbers.py), written by hand to be easy, pass all the same. They say
 nothing about the tests a coding agent writes.
 
 The sound version, `--pipeline sound`, gets 0 of 6 wrong. That is weak evidence: the interval still allows an error
-rate of up to 46%. One of the six is a weak case besides: NumAcc4's mean of 10000000.2 may be off by about 10.
+rate of up to 46%. One of the six is a weak case: NumAcc4's mean of 10000000.2 may be off by about 10.
 
 ### "Not measured", when there are too few cases
 
@@ -137,12 +144,12 @@ Pipeline:  planted-no-end-check, each step's output but the last cut to half in 
   summarise: not cut, because no step reads its output afterwards
 ```
 
-The sound version is "reported as a failure". Only a later step that exits with a status other than 0 earns that; the
+The sound version is "reported as a failure". Only a later step that exits with a nonzero status earns that; the
 tool shows its message, and does not know why it failed. If nothing could be cut, there is no verdict.
 
 ## Your own pipeline
 
-Start from [examples/nist-strd/truth.toml](examples/nist-strd/truth.toml), which is commented. You need:
+Start from the commented [examples/nist-strd/truth.toml](examples/nist-strd/truth.toml). You need:
 
 1. the truth's files, each with its URL and sha256;
 2. a small reader that splits them into expected answers (a JSON object, case name to value) and bare inputs;
@@ -161,8 +168,7 @@ Exit status: 0, nothing wrong was found; 1, an error, a stale report or an unrep
 not tell, for example because the pipeline failed or no class was measured.
 
 A [draft skill](skills/outside-truth/SKILL.md) steers a coding agent to look for an outside truth before it writes
-tests. Its core needs no tool; [a second part](skills/outside-truth/references/with-the-tool.md) is for agents that
-have this one. It has not been evaluated.
+tests. Its core needs no tool; [a second part](skills/outside-truth/references/with-the-tool.md) is for this one. It has not been evaluated.
 
 ## Related tools
 
@@ -183,8 +189,9 @@ date. Outside Truth joins small versions of these ideas around one declared trut
   eye.
 - **Nothing is enforced.** A pipeline or an agent with access to the folder can read the truth's files, the held-out
   part included.
-- **The interval assumes too much.** It treats cases as independent draws. Seven of NIST's coefficients come from one
-  dataset, the three datasets are not a random sample, and some of the colour pairs are nearly the same.
+- **The interval assumes too much.** It treats cases as independent draws. But seven coefficients of the planted
+  example come from one dataset, its three datasets are not a random sample, some of the colour pairs are nearly the
+  same, and the partial correlations of one dataset come from one matrix.
 - **"Current" covers only what is bound.** An unlisted import or library can change without the report going stale.
 - **A report is bound to its platform**, so one made on a Mac reads "stale" on Linux.
 - **`break` only cuts a finished output in half.** It does not kill a step, or delete or corrupt an output. An output
@@ -192,12 +199,12 @@ date. Outside Truth joins small versions of these ideas around one declared trut
 - **Comparison is simple**: numbers within a tolerance, or exact equality. No sets, sequences, matching of events, or
   "no call" answers. A missing answer counts as wrong, and a truth with a null value is refused.
 - **No timeout.** A step that hangs, hangs the run.
-- **Tested on macOS (Apple silicon) and on Ubuntu 24.04 (x86_64, under WSL2), with Python 3.11 and 3.14.** Windows
-  has not been tried.
+- **Tested on macOS (Apple silicon) and on Ubuntu 24.04 (x86_64, under WSL2), with Python 3.11 and 3.14:** the tool
+  and the planted example. The two examples on real bugs have run on macOS only so far. Windows has not been tried.
 
 ## Development
 
-[CONTRIBUTING.md](CONTRIBUTING.md) has the commands for the tests, and says what helps most.
+[CONTRIBUTING.md](CONTRIBUTING.md) has the test commands, and says what helps most.
 
 ## Data and licence
 
@@ -205,7 +212,7 @@ The reference files are downloaded, checked against a pinned sha256, and not cop
 belong to a Standard Reference Database (SRD 140, [doi:10.18434/T43G6C](https://doi.org/10.18434/T43G6C)), for which
 NIST's [terms](https://www.nist.gov/open/license) allow copyright. The colour pairs come "as is", with no licence
 stated, from [their authors' page](https://hajim.rochester.edu/ece/sites/gsharma/ciede2000/). Neither NIST, nor
-those authors, nor the maintainers of blessed endorse this tool.
+those authors, nor the maintainers of blessed and pingouin endorse this tool.
 
 The code and the skill are under the [MIT licence](LICENSE). The [audit](docs/audit.md) and the
 [draft design](docs/experiment-design.md) are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
