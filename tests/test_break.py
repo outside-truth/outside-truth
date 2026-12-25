@@ -5,6 +5,7 @@ import sys
 import pytest
 from toy import write_project
 
+from outside_truth.breaking import cut_short
 from outside_truth.cli import main
 
 SHORT = 'if lines[-1:] != ["end"]:\n    '
@@ -48,6 +49,17 @@ def verdicts(out):
     return {line.split(" (")[0]: line.split("): ")[1] for line in lines}
 
 
+@pytest.mark.parametrize(
+    ("whole", "kept"),
+    [(b"ab\ncdefg\n", b"ab\n"), (b"abcdef", b"abc"), (b"x", b"")],
+)
+def test_the_cut_keeps_whole_lines_of_the_first_half_or_half_a_line(tmp_path, whole, kept):
+    (tmp_path / "out").write_bytes(whole)
+    said = cut_short(tmp_path / "out", tmp_path)
+    assert (tmp_path / "out").read_bytes() == kept
+    assert said == f"{len(kept)} of {len(whole)} bytes kept"
+
+
 def test_a_later_step_that_fails_has_reported_the_cut(tmp_path, capsys):
     assert main(["break", str(write_project(tmp_path / "p"))]) == 0
     out = capsys.readouterr().out
@@ -62,7 +74,9 @@ def test_the_last_output_is_not_cut_and_that_is_said(tmp_path, capsys):
 
 
 def test_a_full_result_with_changed_answers_is_not_reported(tmp_path, capsys):
-    assert main(["break", str(write_project(tmp_path / "p", checks=False))]) == 1
+    # An answer that is wrong with or without the cut has not changed.
+    declaration = write_project(tmp_path / "p", checks=False, wrong={"many.0": 5.0})
+    assert main(["break", str(declaration)]) == 1
     out = capsys.readouterr().out
     assert verdicts(out) == {"copy": "NOT REPORTED"}
     # The toy fills what it lost with zeros: the cut keeps 4 of 8 numbers.
@@ -253,3 +267,10 @@ def test_a_pipeline_that_fails_unbroken_cannot_be_tried(tmp_path, capsys):
     (declaration.parent / "copy.py").write_text("raise SystemExit(3)")
     assert main(["break", str(declaration)]) == 2
     assert "copy" in capsys.readouterr().err
+
+
+def test_a_pipeline_that_loses_an_answer_unbroken_cannot_be_tried(tmp_path, capsys):
+    declaration = write_project(tmp_path / "p")
+    edit(declaration.parent / "double.py", "WRONG = {}", "WRONG = {}; answers.pop('many.3')")
+    assert main(["break", str(declaration)]) == 2
+    assert "unbroken, it gives no answer for 1 cases" in capsys.readouterr().err

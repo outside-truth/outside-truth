@@ -1,10 +1,14 @@
 """`check`: a report holds only for the versions and bytes it was measured on."""
 
 import json
+import platform
+import shutil
+from pathlib import Path
 
 import pytest
 from toy import write_project
 
+from outside_truth import running
 from outside_truth.cli import main
 
 
@@ -42,11 +46,35 @@ def test_a_changed_truth_file_makes_it_stale(measured, capsys):
     assert "data/doubles.json" in capsys.readouterr().out
 
 
-def test_a_removed_file_makes_it_stale(measured, capsys):
+@pytest.mark.parametrize("name", ["helper.py", "copy.py", "data/doubles.json"])
+def test_a_removed_file_makes_it_stale(measured, capsys, name):
     declaration, report = measured
-    (declaration.parent / "helper.py").unlink()
+    (declaration.parent / name).unlink()
     assert main(["check", str(report)]) == 1
-    assert "helper.py" in capsys.readouterr().out
+    assert f"files {name}: removed" in capsys.readouterr().out
+
+
+def test_a_new_file_that_a_pattern_matches_makes_it_stale(tmp_path, capsys):
+    declaration = write_project(tmp_path / "p")
+    declaration.write_text(declaration.read_text().replace('["helper.py"]', '["help*.py"]'))
+    report = tmp_path / "out.report.json"
+    assert main(["measure", str(declaration), "--report", str(report)]) == 0
+    (declaration.parent / "helper2.py").touch()
+    assert main(["check", str(report)]) == 1
+    assert "files helper2.py: added" in capsys.readouterr().out
+
+
+def test_a_tool_that_no_longer_works_makes_it_stale(tmp_path, capsys):
+    declaration = write_project(tmp_path / "p")
+    text = declaration.read_text()
+    declaration.write_text(text.replace('"--version"]', '"versions.py"]'))
+    versions = declaration.parent / "versions.py"
+    versions.write_text("print('1.0')")
+    report = tmp_path / "out.report.json"
+    assert main(["measure", str(declaration), "--report", str(report)]) == 0
+    versions.unlink()
+    assert main(["check", str(report)]) == 1
+    assert "tools python: was 1.0, now unknown: exit status 2" in capsys.readouterr().out
 
 
 def test_a_changed_tool_version_makes_it_stale(measured, capsys):
@@ -57,6 +85,24 @@ def test_a_changed_tool_version_makes_it_stale(measured, capsys):
     assert main(["check", str(report)]) == 1
     out = capsys.readouterr().out
     assert "python" in out and "Python 2.7.18" in out
+
+
+@pytest.mark.parametrize("part", ["system", "machine"])
+def test_another_platform_makes_it_stale(measured, capsys, monkeypatch, part):
+    monkeypatch.setattr(platform, part, lambda: "Another")
+    assert main(["check", str(measured[1])]) == 1
+    assert "platform system: was" in capsys.readouterr().out
+
+
+def test_a_change_to_this_tool_makes_it_stale(tmp_path, capsys, monkeypatch):
+    own = shutil.copytree(Path(running.__file__).parent, tmp_path / "tool")
+    monkeypatch.setattr(running, "__file__", str(own / "running.py"))
+    report = tmp_path / "out.report.json"
+    assert main(["measure", str(write_project(tmp_path / "p")), "--report", str(report)]) == 0
+    with (own / "scoring.py").open("a") as f:
+        f.write("# changed\n")
+    assert main(["check", str(report)]) == 1
+    assert "outside_truth scoring.py: changed" in capsys.readouterr().out
 
 
 def test_every_line_of_a_version_is_bound_and_only_the_changed_one_is_named(tmp_path, capsys):
