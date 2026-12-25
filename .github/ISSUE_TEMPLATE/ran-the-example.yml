@@ -1,0 +1,40 @@
+name: I ran the example
+description: Tell us how following the README went, whether or not you reached the end.
+title: "I ran the example: "
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Thank you. Getting stuck is as useful as reaching the end. Issues are public, so please leave out
+        anything private, such as your user name in a path.
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: Your operating system and processor, and the Python version if you know it.
+      placeholder: Ubuntu 26.04, x86-64, Python 3.13
+    validations:
+      required: true
+  - type: input
+    id: time
+    attributes:
+      label: Time taken
+      description: From opening the README to the result, or to where you stopped.
+      placeholder: about 10 minutes
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Last lines of output
+      description: The last command you ran, and the last lines that it printed.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: unclear
+    attributes:
+      label: What was unclear?
+      description: Where did you stop, guess, or read a sentence twice?
+    validations:
+      required: false
