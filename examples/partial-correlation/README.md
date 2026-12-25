@@ -89,5 +89,6 @@ uv run outside-truth measure examples/partial-correlation/truth.toml --pipeline 
   four digits are asked for.
 - **Exact counts for every machine.** An answer is right if it is off by at most 0.00000005, the seven decimals of
   the package's own tests. We chose this, the classes and the held-out part after seeing the results. Some errors
-  of 0.6.0 are close to that limit; the six in the table are not.
+  of 0.6.0 are close to that limit; the six in the table are not. On Ubuntu 24.04 (x86_64) the Wampler3 line for 0.6.0
+  reads 2 of 5 wrong, because x2 is off by 0.000000095 there. The other lines are the same.
 - Anything but r: no p-values, no intervals, no other function.

@@ -89,7 +89,7 @@ def test_the_reader_finds_what_the_table_prints(reader):
         ("year(tropical)", "second(s)", "3.155693E+07"),
     )
     found = {unit: float(factor) for unit, factor in reader.factors(rows).items()}
-    # Checked by eye against the PDF.
+    # Copied from the PDF by a coding agent.
     assert found["foot_of_mercury"] == 40636.66
     assert found["foot_of_water"] == 2989.067
     assert found["mile_per_hour"] == 0.44704

@@ -54,7 +54,7 @@ def test_the_reader_reads_every_certified_value_it_should(tmp_path):
     subprocess.run([sys.executable, *map(str, command)], cwd=HERE, check=True)
     cases = json.loads((tmp_path / "cases.json").read_text())
     assert len(cases) == 22
-    # Checked by eye against the files.
+    # Copied from the files by a coding agent.
     assert cases["pidigits.sd"] == 2.86733906028871
     assert cases["numacc4.autocorrelation"] == -0.999
     assert cases["longley.coefficient.b2"] == -0.0358191792925910

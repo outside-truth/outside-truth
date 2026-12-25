@@ -1,0 +1,108 @@
+{
+  "format": 1,
+  "declaration": "../../examples/partial-correlation/truth.toml",
+  "pipeline": "pingouin-0-6-1",
+  "truth": {
+    "name": "partial correlations derived from NIST StRD linear regressions",
+    "source": "https://www.itl.nist.gov/div898/strd/lls/lls.shtml",
+    "version": "SRD 140, data last updated 2003",
+    "established_by": "NIST, for the estimates and standard errors; the partial correlations follow by an identity and are not printed by NIST",
+    "does_not_cover": [
+      "p-values, confidence intervals, semi-partial or rank correlations, or missing values",
+      "typical studies: the Wampler sets are generated from powers of one variable, as a stress test",
+      "how often real analyses are affected: the cases of one dataset share one matrix, and we chose the datasets",
+      "correlations of about 0.00000005 or less, such as Wampler5's x1 and x2: an answer of 0 would pass"
+    ]
+  },
+  "relative_tolerance": 0.0,
+  "absolute_tolerance": 5e-08,
+  "minimum_cases": 5,
+  "part": "open",
+  "not_scored": 5,
+  "classes": [
+    {
+      "class": "Longley, as in NIST's file",
+      "cases": 6,
+      "errors": 0,
+      "measured": true,
+      "rate": 0.0,
+      "interval": [
+        0.0,
+        0.4592581264399004
+      ]
+    },
+    {
+      "class": "Longley, rescaled by us to people and dollars",
+      "cases": 6,
+      "errors": 0,
+      "measured": true,
+      "rate": 0.0,
+      "interval": [
+        0.0,
+        0.4592581264399004
+      ]
+    },
+    {
+      "class": "Wampler3",
+      "cases": 5,
+      "errors": 0,
+      "measured": true,
+      "rate": 0.0,
+      "interval": [
+        0.0,
+        0.5218237501049814
+      ]
+    },
+    {
+      "class": "Wampler4",
+      "cases": 5,
+      "errors": 0,
+      "measured": true,
+      "rate": 0.0,
+      "interval": [
+        0.0,
+        0.5218237501049814
+      ]
+    },
+    {
+      "class": "Wampler5",
+      "cases": 0,
+      "errors": 0,
+      "measured": false,
+      "reason": "0 cases in this part and 5 in the other, the minimum is 5"
+    }
+  ],
+  "wrong": [],
+  "bound": {
+    "files": {
+      "data/Longley.dat": "fc4b0c824f8f0b834eb8e7d1c4c7e0b3cebdd7987bcb085e8f5e1007582480ea",
+      "data/Wampler3.dat": "c5b025f6ebf0365de92d80e478ad826b01a6dfdafb71964ea8bae7eec993ce53",
+      "data/Wampler4.dat": "dcff32075a52ecf31af70dad340776237544b1a29b5034a40f8b3e6b607cf9c1",
+      "data/Wampler5.dat": "c4e260a6638db61287bfea75a2dd3b324c86c5d40931ddc6d8fab0c0305ffa39",
+      "pipeline/correlate.py": "50c9717b66e0914c7b1db235fa3e8c7ea8b2a8f4d58bcb1f24c1d78803f7ecad",
+      "pipeline/design.py": "e04529d15678e82c4874ad9bb1acaec923afdded4a1d24550b644b813a9355af",
+      "pipeline/versions.py": "e023d97540f8013087219d09c25988971bc7c839169fa59e463dc7075bc97f15",
+      "read_partial_correlations.py": "4974fa34307fbc7717282dcb8008272c45a30996963859aaa8d5f8989a6a115d",
+      "requirements.txt": "47805560fd4041c2dcd244f38c77b855203fdfcce58d8d6052ef8d0a39d36223",
+      "truth.toml": "2ee05ccb5b67bfa55b2dd25a52bc02b1d2c3ab5c0813a7ff1f991786a9f179d0"
+    },
+    "tools": {
+      "python": "Python 3.14.7",
+      "pingouin 0.6.0 and what it runs with": "python 3.14.7\ncontourpy 1.3.3\ncycler 0.12.1\nfonttools 4.62.1\njoblib 1.5.3\nkiwisolver 1.5.0\nmatplotlib 3.10.8\nnumpy 2.4.4\npackaging 26.0\npandas 3.0.1\npandas-flavor 0.8.1\npatsy 1.0.2\npillow 12.1.1\npingouin 0.6.0\npyparsing 3.3.2\npython-dateutil 2.9.0.post0\nscikit-learn 1.8.0\nscipy 1.17.1\nseaborn 0.13.2\nsix 1.17.0\nstatsmodels 0.14.6\ntabulate 0.10.0\nthreadpoolctl 3.6.0\nxarray 2026.2.0",
+      "pingouin 0.6.1 and what it runs with": "python 3.14.7\ncontourpy 1.3.3\ncycler 0.12.1\nfonttools 4.62.1\njoblib 1.5.3\nkiwisolver 1.5.0\nmatplotlib 3.10.8\nnumpy 2.4.4\npackaging 26.0\npandas 3.0.1\npandas-flavor 0.8.1\npatsy 1.0.2\npillow 12.1.1\npingouin 0.6.1\npyparsing 3.3.2\npython-dateutil 2.9.0.post0\nscikit-learn 1.8.0\nscipy 1.17.1\nseaborn 0.13.2\nsix 1.17.0\nstatsmodels 0.14.6\ntabulate 0.10.0\nthreadpoolctl 3.6.0\nxarray 2026.2.0"
+    },
+    "platform": {
+      "system": "Darwin arm64"
+    },
+    "outside_truth": {
+      "__init__.py": "c1cde4a3af31aa36f33e95b387554aaf630f7b9d75b61f1d5ee6d102f7eb1beb",
+      "binding.py": "3285552bb7831b37e0e71d472bf90029ed0707bb852dfca60ba632f345f5d258",
+      "breaking.py": "93b77cf1407c7007d146598f1f97cdb5dd55ae1bf93dcca63812c10c8c6acf8f",
+      "cli.py": "fdc93745b2e4eae5673a7e127bfae3561ae371ca7f7b00847c069aa5a94644de",
+      "declaration.py": "8627c25fc911b02b69e97cc48757f36cc72114bdabbecc6242d94fbd8834fdce",
+      "interval.py": "39dcff73453e6f705a12280a4183bd1d9b536b51f9a685d864e618053e7e8438",
+      "running.py": "128649d3ee68e72967c0dc887a326c9e9559a027fddad00805c915a71dc3e96d",
+      "scoring.py": "2513666866177f25252b637698667ceb0d79d4b62a244089717abb7361f78024"
+    }
+  }
+}

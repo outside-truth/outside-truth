@@ -1,8 +1,8 @@
 # What existing verification skills ask a coding agent to do
 
-**First version, 25 December 2026.** Coding agents did all of this: the searching, the choice of files, the
-reading and the sorting. No person has checked it. Corrections are welcome, above all from the authors of the
-skills listed here: please [open an issue](https://github.com/outside-truth/outside-truth/issues).
+**First version, 25 December 2026.** Coding agents did all of this: the searching, the choice of all files but
+one, the reading and the sorting. No person has checked it. Corrections are welcome, above all from the authors
+of the skills listed here: please [open an issue](https://github.com/outside-truth/outside-truth/issues).
 
 A coding agent can write a pipeline and its tests in one sitting. If both contain the same mistake, the
 tests pass. Outside Truth is built on one answer to this: check the result against a value that neither
@@ -16,11 +16,11 @@ Before adding another skill, we looked at what is already published. We asked th
 
 ## In short
 
-- **The idea is not new.** Of the 17 we read, 14 name some reference beyond the code's own output: an analytic
+- **The idea is not new.** Of the 18 we read, 15 name some reference beyond the code's own output: an analytic
   solution, a published value, a second implementation or an experiment. 3 do not.
-- **It is usually one option among several.** 5 of the 17 require an outside truth for at least one kind of
-  claim. In 9 it is an option. The rule we sorted by is below.
-- **None of the 17 tells the agent to stop and ask the researcher when it has no outside truth**, or to report
+- **It is usually one option among several.** 5 of the 18 require an outside truth for at least one kind of
+  claim. In 10 it is an option. The rule we sorted by is below.
+- **None of the 18 tells the agent to stop and ask the researcher when it has no outside truth**, or to report
   errors per class with an interval. Several do part of it, and we say which.
 - **Several do things better than our own draft skill.** We list them below.
 - **We ran none of them.** This page describes what the files say, not whether they work.
@@ -38,7 +38,12 @@ general testing skills that address tests written by the same model. **This is a
 Another reader would choose a somewhat different set. Two other agents later read all 17 again, and the table
 was corrected each time.
 
-Many published skills are copies. For each of the 17 we searched GitHub for a sentence from the file, and
+**An 18th file was added after this first round**, also on 25 December 2026: `hardening-research-code` from
+savvy. The first round had not picked it. An agent found it later that day in a web search for related projects,
+and the author of Outside Truth decided to add it. One agent read it, its reference file and the other skills in
+its set that concern verification. The 18 are still a selection.
+
+Many published skills are copies. For each of the 18 we searched GitHub for a sentence from the file, and
 looked for notes on sources in its repository. One file was a copy, and its row now links to the original. Two
 others draw on named sources, which their rows credit. A copy that was reworded could have been missed.
 
@@ -71,6 +76,7 @@ The table is ordered by that column. It is not a ranking: these skills have diff
 | [benchmark-and-mms-planner](https://github.com/HeshamFS/materials-simulation-skills/blob/1d00a1dcadb44209e3f47f90e61531193f4802df/skills/verification-validation/benchmark-and-mms-planner/SKILL.md) (materials-simulation-skills) | 2026-12-22 | Apache-2.0 | Plan manufactured solutions, benchmarks and grid refinement, with acceptance criteria | Option: an analytic, published or experimental reference. Without one, "do not call the result validated" |
 | [method-benchmarking](https://github.com/allamiro/tamir-agent-skills/blob/e226b1b0a83f1fc5876809ba07186c14363feb12/bioinformatics-skills/skills/method-benchmarking/SKILL.md) (tamir-agent-skills) | 2026-10-14 | Apache-2.0 | Design a fair comparison of methods; state how truth is known for each dataset; report differences with intervals | Option: spike-ins, mock communities or trusted real data; simulated data also counts |
 | [rseng-testing](https://github.com/fdiblen/rseng-agent-skills/blob/1df405aae571c6f54ac9b0d9ad921269527ddbb6/skills/rseng-testing/SKILL.md) (rseng-agent-skills). The collection is partly adapted from [RSQKit](https://everse.software/RSQKit/) and the [Netherlands eScience Center's guide](https://guide.esciencecenter.nl/) | 2026-09-05 | CC BY 4.0 | Choose test types; validate analysis code against reference cases and report the agreement as a number | Option, inside the test type "that matters most": published values, or analytic solutions, invariants or a trusted earlier program |
+| [hardening-research-code](https://github.com/uw-ssec/savvy/blob/0aba5872c18e6cc45516f471db90239299351427/plugins/ai-research-workflows/skills/hardening-research-code/SKILL.md) (savvy, University of Washington Scientific Software Engineering Center) | 2026-11-25 | BSD-3-Clause | State what "correct" means for each test; look for an independent check before pinning current output; derive tolerances from rounding error; see every test fail once | Option: a reference implementation or published result, or an analytic solution or invariant. A pinned value with none of these is labelled `UNVERIFIED` |
 | [correctness-suite](https://github.com/Walsworth-Group/physkit/blob/78626d1e6e765159e808e9feab944900aa336cfa/skills/correctness-suite/SKILL.md) (PhysKit) | 2026-09-27 | MIT | Build a standing set of checks; block a result when the set is failing, empty or out of date | Option: analytic limits, field-standard comparisons |
 | [numerical-verification](https://github.com/e-eight/scicomp-skills/blob/b9eab19ea7ec8589639b0f18d7931de17e91eeda/skills/numerical-verification/SKILL.md) (scicomp-skills) | 2026-09-24 | MIT | Use the strongest available check from a ranked list; then damage the code and confirm that the test fails | Option: closed-form solutions first on its list |
 | [scientific-testing](https://github.com/gjbex/scientific-computing-skills/blob/a845a2212286e75a79323be119d06ac38f1bfa7d/skills/scientific-testing/SKILL.md) (scientific-computing-skills) | 2026-06-16 | Apache-2.0 | Choose tolerances; record how reference data was made; say what a test does not prove | Option: analytic cases, otherwise output of "a known-good version" |
@@ -84,8 +90,15 @@ The table is ordered by that column. It is not a ranking: these skills have diff
 ## What the others do better
 
 - **Checking the check.** scicomp-skills tells the agent to flip a sign or change a constant after a test
-  passes, and to confirm that the test then fails. PhysKit asks for the same of its guardrails. Our draft
-  skill, on the day of this audit, had no such step for tests.
+  passes, and to confirm that the test then fails. savvy wants every test seen failing once,
+  because one "never seen to fail proves nothing". PhysKit asks for the same of its guardrails. Our draft skill, on
+  the day of this audit, had no such step for tests.
+- **Labels on unchecked values.** savvy has the agent write `UNVERIFIED` in the test and in its data file, next to
+  every pinned value that has no independent check. Our draft marks only the result as a whole. savvy also warns
+  that the agent usually works out the reference itself, so a person should review it.
+- **Tolerances with a reason.** savvy derives each bound from the rounding error that the computation can build up,
+  and has the reason written in the test. It forbids tuning a bound to make a failing test pass. Our draft also
+  forbids loosening one, but does not say how to choose it.
 - **Enforcement.** SpectraFit-Core blocks edits to its reference files with a hook. Our draft skill only
   asks the agent not to edit them.
 - **An empty check is not a pass.** PhysKit's suite reports "empty" when no check is active, and that
@@ -98,7 +111,7 @@ The table is ordered by that column. It is not a ranking: these skills have diff
 
 ## What we did not find, and who comes closest
 
-In these 17 files we found no instruction to do any of the following in full.
+In these 18 files we found no instruction to do any of the following in full.
 
 **Stop and ask the researcher when there is no outside truth, before writing tests.** Closest:
 
@@ -110,6 +123,9 @@ In these 17 files we found no instruction to do any of the following in full.
   high-risk claims, and gives adding an independent reference as an example of resolving one.
 - rb-tdd-scientific-code settles where a benchmark comes from before the first test, and asks the user about open
   scientific assumptions.
+- savvy has the agent look for an independent check before it pins current output. If there is none, the agent
+  pins the output, labels it `UNVERIFIED` and tells the user that it does not show correctness. It does not stop
+  or ask for a truth. It does ask when a test fails and the cause is unclear.
 - The spike-in skill says not to use it on samples of unknown composition.
 
 **Report wrong answers out of cases for each class of result, with an interval, and give no rate when a class has
@@ -119,17 +135,20 @@ too few cases.** Closest:
   asks how small a difference the test set can show.
 - The spike-in skill reports results per source, without an interval.
 
-**Cut a pipeline step's output short, and see whether a later step reports it.** Two skills also damage something on
-purpose, to see whether a check notices:
+**Cut a pipeline step's output short, and see whether a later step reports it.** Some skills also damage something
+on purpose, to see whether a check notices:
 
 - PhysKit tells the agent to set what a guardrail guards to a known-bad value, and to confirm that the
   guardrail's output changes. One that cannot be shown to fail counts as untested.
 - method-benchmarking adds a degraded copy of a method, with its output shuffled, which must rank last. If it does
   not, the comparison itself is broken.
+- scicomp-skills and savvy have the agent make a passing test fail: by changing the code, or by changing the
+  expected value or the input.
 
-Neither cuts a finished step's output and watches the next step.
+None of these cuts a finished step's output and watches the next step.
 
-These are the gaps our draft skill and tool try to fill. "Not found in 17 files" does not mean "does not exist".
+Our draft skill and tool try to do these three things. That says something about these 18 files only: other skills and
+tools, which we have not read, may do them too.
 
 ## Does a skill help at all?
 
@@ -144,9 +163,9 @@ scientific code, but we searched for one only briefly.
 
 ## Limits of this audit
 
-- Coding agents did everything here, on one day. No person has checked the choice or the sorting.
-- We read the main skill files. We mostly did not read the reference files and scripts they point to, which
-  may answer some of the gaps above.
+- Coding agents did the work, on one day. No person has checked the choice or the sorting.
+- We read the main skill files. Except for savvy, we mostly did not read the reference files and scripts they
+  point to, which may answer some of the gaps above.
 - The two questions leave room for judgement, and some rows are close.
 - Private skills, skills on other platforms and skills in other languages are missing.
 - We are not neutral: we are building a skill in the same area.

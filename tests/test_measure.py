@@ -36,7 +36,10 @@ def test_a_wrong_answer_is_counted_named_and_fails_the_command(tmp_path, capsys)
     assert (many["errors"], many["rate"]) == (1, 1 / 6)
     assert many["interval"] == pytest.approx([0.0042, 0.6412], abs=1e-4)
     assert report["wrong"] == [{"case": "many.3", "expected": 8.0, "got": 8.1}]
-    assert "1 of 6 wrong" in capsys.readouterr().out
+    # The two bounds are 0.0042 and 0.6412: small rates keep two digits, the others are whole.
+    out = capsys.readouterr().out
+    assert "many  1 of 6 wrong (17%), 95% interval 0.42% to 64%\n" in out
+    assert "Wrong: many.3: the truth is 8.0, the pipeline gave 8.1\n" in out
 
 
 def test_a_class_under_the_minimum_gets_a_reason_and_no_rate(tmp_path, capsys):
@@ -67,13 +70,14 @@ def test_an_answer_that_is_not_the_number_is_wrong(tmp_path, answer):
     assert (status, rows(report)["many"]["errors"]) == (1, 1)
 
 
-def test_a_case_without_an_answer_is_wrong(tmp_path):
+def test_a_case_without_an_answer_is_wrong(tmp_path, capsys):
     declaration = write_project(tmp_path / "p")
     script = declaration.parent / "double.py"
     script.write_text(script.read_text().replace("WRONG = {}", "WRONG = {}; answers.pop('many.3')"))
     status, report = measure(declaration)
     assert status == 1
     assert report["wrong"] == [{"case": "many.3", "expected": 8.0, "got": None}]
+    assert "the truth is 8.0, the pipeline gave no answer\n" in capsys.readouterr().out
 
 
 HELD_OUT = """

@@ -1,7 +1,7 @@
 """Ordinary tests of the statistics on easy numbers. The sound code and the planted fault BOTH pass.
 
-They are written by hand for this example, to be the kind of test that misses the fault. They are
-not evidence about the tests a coding agent writes.
+A coding agent wrote them for this example, to be the kind of test that misses the fault. They are
+not evidence about the tests that an agent writes when nobody asks for easy ones.
 """
 
 import sys
@@ -45,7 +45,7 @@ def test_mean_and_autocorrelation():
 
 
 def test_regression_on_a_line_with_known_noise():
-    # y = 1 + 2x with residuals +1, -1, -1, +1: the fit keeps the line, worked out by hand.
+    # y = 1 + 2x with residuals +1, -1, -1, +1: the fit keeps the line.
     fit = sound.regression([[0], [1], [2], [3]], [2, 2, 4, 8])
     assert fit["coefficients"] == pytest.approx([1.0, 2.0])
     assert fit["residual_sd"] == pytest.approx(2**0.5)
