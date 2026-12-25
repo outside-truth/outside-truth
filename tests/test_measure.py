@@ -87,8 +87,8 @@ def test_held_out_cases_are_left_out_and_said_so(tmp_path, capsys):
     assert (status, report["part"]) == (0, "open")
     assert (rows(report)["many"]["cases"], rows(report)["many"]["not_scored"]) == (5, 1)
     out = capsys.readouterr().out
-    assert "  many  0 of 5 wrong, 1 more held out (0%), 95% interval 0% to 52%\n" in out
-    assert "  few   no cases, 2 more held out; no rate, the minimum is 5 cases\n" in out
+    assert "  many  0 of 5 wrong (0%), 95% interval 0% to 52%; 1 more held out\n" in out
+    assert "  few   no cases; no rate, the minimum is 5 cases; 2 more held out\n" in out
 
 
 def test_the_held_out_part_gives_counts_and_no_names(tmp_path, capsys):
@@ -98,7 +98,8 @@ def test_the_held_out_part_gives_counts_and_no_names(tmp_path, capsys):
     assert rows(report)["many"]["errors"] == 1
     assert "wrong" not in report
     out = capsys.readouterr().out
-    assert "  many  1 of 1 wrong, 5 more in the open part; no rate, the minimum is 5 cases\n" in out
+    said = "1 of 1 wrong; no rate, the minimum is 5 cases; 5 more in the open part"
+    assert f"  many  {said}\n" in out
     assert "many.0" not in out
 
 

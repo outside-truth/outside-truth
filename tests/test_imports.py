@@ -80,7 +80,6 @@ def elsewhere(tmp_path, monkeypatch):
 def test_a_package_from_elsewhere_is_recorded_and_named_as_not_bound(elsewhere, capsys):
     status, report = measure(elsewhere)
     assert status == 0
-    assert report["bound"]["packages"] == {"Scale_Kit": "1.4", "mathkit": "no version"}
     assert report["not_bound"] == ["Scale_Kit", "mathkit"]
     said = "Imported but not bound, so `check` cannot see a change: Scale_Kit, mathkit\n"
     assert said in capsys.readouterr().out
@@ -100,6 +99,13 @@ def test_a_package_that_a_version_command_names_is_bound(elsewhere, capsys):
     assert "not bound" not in capsys.readouterr().out
 
 
+def test_a_name_inside_another_name_does_not_bind_a_package(elsewhere):
+    text = elsewhere.read_text()
+    command = """["{python}", "-c", "print('scale-kit-extra==1', 'mathkit-1.0', 'my-mathkit')"]"""
+    elsewhere.write_text(text.replace('["{python}", "--version"]', command))
+    assert measure(elsewhere)[1]["not_bound"] == ["Scale_Kit"]
+
+
 def test_a_long_list_of_names_is_cut_to_five(elsewhere, tmp_path, capsys):
     names = [f"extra{n}" for n in range(6)]
     for name in names:
@@ -112,5 +118,38 @@ def test_a_long_list_of_names_is_cut_to_five(elsewhere, tmp_path, capsys):
 
 def test_nothing_is_said_of_the_standard_library(importing, capsys):
     _, report = measure(importing)
-    assert report["bound"]["packages"] == {}
+    assert report["not_bound"] == []
     assert "not bound" not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("script", ["read.py", "double.py"])
+def test_an_imported_file_that_changes_during_the_run_gives_no_report(importing, capsys, script):
+    name = "split.py" if script == "read.py" else "parts/factor.py"
+    with (importing.parent / script).open("a") as f:
+        f.write(f"Path({name!r}).write_text('FACTOR = 2  # edited')\n")
+    assert measure(importing) == (2, None)
+    assert f"changed while the pipeline ran: files {name}\n" in capsys.readouterr().err
+
+
+def test_a_module_that_the_run_made_and_removed_is_named(importing):
+    """Its bytes are gone, so nothing can be bound to them."""
+    with (importing.parent / "double.py").open("a") as f:
+        f.write("Path('made.py').touch()\nimport made\nPath('made.py').unlink()\n")
+    status, report = measure(importing)
+    assert (status, report["not_bound"]) == (0, ["made"])
+
+
+def test_a_module_that_a_step_writes_into_its_own_folder_is_not_named(importing):
+    with (importing.parent / "double.py").open("a") as f:
+        f.write("source.with_name('own.py').touch()\nsys.path.append(str(source.parent))\n")
+        f.write("import own\n")
+    assert measure(importing)[1]["not_bound"] == []
+
+
+def test_a_long_word_in_the_readers_command_is_no_file(importing):
+    text = importing.read_text()
+    old = """read = ["{python}", "read.py","""
+    assert old in text
+    shell = """read = ["sh", "-c", "$0 read.py $1 $2 $3 #LONG", "{python}","""
+    importing.write_text(text.replace(old, shell.replace("LONG", "x" * 2000)))
+    assert measure(importing)[0] == 0

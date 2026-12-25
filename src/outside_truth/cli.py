@@ -8,7 +8,6 @@ import sys
 import tempfile
 import traceback
 import urllib.request
-from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -32,12 +31,14 @@ def few(names: list[str]) -> str:
 
 def describe(row: dict[str, Any], part: str, minimum: int) -> str:
     said = f"{row['errors']} of {row['cases']} wrong" if row["cases"] else "no cases"
+    if row["measured"]:
+        low, high = map(percent, row["interval"])
+        said += f" ({percent(row['rate'])}), 95% interval {low} to {high}"
+    else:
+        said += f"; no rate, the minimum is {minimum} cases"
     if row["not_scored"]:
-        said += f", {row['not_scored']} more {'held out' if part == 'open' else 'in the open part'}"
-    if not row["measured"]:
-        return f"{said}; no rate, the minimum is {minimum} cases"
-    low, high = map(percent, row["interval"])
-    return f"{said} ({percent(row['rate'])}), 95% interval {low} to {high}"
+        said += f"; {row['not_scored']} more {'held out' if part == 'open' else 'in the open part'}"
+    return said
 
 
 def print_report(declaration: Declaration, report: dict[str, Any]) -> None:
@@ -117,6 +118,8 @@ def fetch(args: argparse.Namespace) -> int:
 
 
 def read_report(path: Path, part: str | None = None) -> dict[str, Any]:
+    if not os.path.lexists(path):
+        raise DeclarationError(f"there is no report {path}")
     try:
         report = json.loads(path.read_text(encoding="utf-8"))
         if report["format"] != FORMAT:
@@ -137,13 +140,19 @@ def sides(old: dict[str, Any], new: dict[str, Any]) -> str:
         ]
         return ", ".join(binding.differences(*rows)) or "the same counts"
     was, now = ({wrong["case"] for wrong in report["wrong"]} for report in (old, new))
-    gone = set(old["cases"]) - set(new["cases"])
-    found = {"became right": was - now - gone, "became wrong": now - was, "stayed wrong": now & was}
-    if gone:
-        found |= {"no longer scored": gone, "of those wrong before": gone & was}
+    before, after = set(old["cases"]), set(new["cases"])
+    found = {
+        "became right": (was - now) & after,
+        "became wrong": (now - was) & before,
+        "stayed wrong": now & was,
+        "no longer scored": before - after,
+        "of those wrong before": was - after,
+        "not in the earlier report": after - before,
+    }
     return ", ".join(
         f"{len(cases)} {side}" + (f" ({few(sorted(cases))})" if cases else "")
         for side, cases in found.items()
+        if cases or side.endswith(("right", "wrong"))
     )
 
 
@@ -159,46 +168,42 @@ def measure(args: argparse.Namespace) -> int:
         expected, inputs = read_truth(declaration, Path(work))
         declaration.split(expected)
         answers = run_pipeline(declaration, steps, inputs, Path(work) / "run")
-        inside, packages = binding.imported(declaration.root, Path(work))
-    now = binding.bind(declaration, strict=False, pipeline=pipeline, also=inside)
-    listed = {name: now["files"].get(name) for name in bound["files"]}
-    if changed := binding.changes(bound, now | {"files": listed}):
+        reader, names = binding.imported(declaration.root, Path(work), "bytecode")
+        by_steps, more = binding.imported(declaration.root, Path(work), "run-*-bytecode")
+    imported = [reader, by_steps]
+    now = binding.bind(declaration, strict=False, pipeline=pipeline, imported=imported)
+    known = {group: {name: now[group].get(name) for name in bound[group]} for group in bound}
+    if changed := binding.changes(bound, known):
         raise PipelineFailed(f"changed while the pipeline ran: {'; '.join(changed)}")
     report = {
         "format": FORMAT,
         "declaration": Path(os.path.relpath(declaration.path, path.resolve().parent)).as_posix(),
         "pipeline": pipeline,
         **score(declaration, expected, answers, args.held_out),
-        "bound": (bound := now | {"packages": packages}),
-        "not_bound": binding.not_bound(bound),
+        "bound": now,
+        "imported": imported,
+        "not_bound": binding.not_bound(names | more, now["tools"]),
         "rules_changed": [],
     }
-    said, other_rules = [], []
+    said, other_rules = [] if replaced else [f"No earlier {path} to compare with"], []
     if replaced:
         # Carried on, or a second run would wipe the trace.
-        since = binding.differences(replaced["bound"]["rules"], bound["rules"])
-        report["rules_changed"] = replaced["rules_changed"] + since
-        if report["rules_changed"]:
-            history = "; ".join(report["rules_changed"])
-            said.append(f"RULES CHANGED since the first report: {history}")
-    else:
-        said.append(f"No earlier {path} to compare with")
+        since = binding.differences(replaced["bound"]["rules"], now["rules"])
+        report["rules_changed"] = history = replaced["rules_changed"] + since
+        if history:
+            said.append(f"RULES CHANGED since the first report: {'; '.join(history)}")
     if earlier:
         name, rules = args.against or path, earlier["bound"]["rules"]
-        said.append(f"Against the earlier {name}: {sides(earlier, report)}")
-        if args.against and (other_rules := binding.differences(rules, bound["rules"])):
+        other = earlier["pipeline"]
+        whose = f", of pipeline {other}" if other != pipeline else ""
+        said.append(f"Against the earlier {name}{whose}: {sides(earlier, report)}")
+        if args.against and (other_rules := binding.differences(rules, now["rules"])):
             said.append(f"  OTHER RULES than in {name}: {'; '.join(other_rules)}")
-        before = {rule: rules[rule] for rule in ("relative_tolerance", "absolute_tolerance")}
-        by_old = score(replace(declaration, **before), expected, answers, args.held_out)
-        only = sum(
-            old["errors"] - new["errors"]
-            for old, new in zip(by_old["classes"], report["classes"], strict=True)
-        )
-        if only > 0:
-            said.append(f"  Right only because of the new tolerance: {only}")
-        if rest := binding.changes(earlier["bound"], {**bound, "rules": rules}):
+        if rest := binding.changes(earlier["bound"], now | {"rules": rules}):
             said.append(f"  Also changed: {few([d.removesuffix(': changed') for d in rest])}")
-    path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    unfinished = path.with_name(path.name + ".part")
+    unfinished.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    unfinished.replace(path)
     print_report(declaration, report)
     print("", *said, f"Report: {path}", sep="\n")
     if other_rules or any(row["errors"] for row in report["classes"]):
@@ -214,9 +219,8 @@ def check(args: argparse.Namespace) -> int:
     if os.path.isabs(report["declaration"]):
         raise DeclarationError(f"{args.report} names its declaration by an absolute path")
     declaration, held = load(args.report.resolve().parent / report["declaration"]), report["bound"]
-    # What was imported is known only from the report.
-    also = [declaration.root / name for name in held["files"]]
-    now = binding.bind(declaration, strict=False, pipeline=report["pipeline"], also=also)
+    pipeline, imported = report["pipeline"], report["imported"]
+    now = binding.bind(declaration, strict=False, pipeline=pipeline, imported=imported)
     if changed := binding.changes(held, now):
         print("stale: this report does not hold for what is here now")
         for line in changed:

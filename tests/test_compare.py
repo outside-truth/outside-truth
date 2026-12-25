@@ -1,6 +1,7 @@
 """`measure` beside an earlier report: which cases changed sides, and whether the rules did."""
 
 import json
+from pathlib import Path
 
 import pytest
 from toy import write_project
@@ -82,12 +83,9 @@ def test_a_loosened_tolerance_is_said_in_every_later_run(declaration, run):
     assert status == 0
     changed = "RULES CHANGED since the first report: relative_tolerance: was 1e-06, now 0.1\n"
     assert changed in out
-    # `many.4` is right by any rule now.
     assert "2 became right (many.3, many.4)" in out
-    assert "  Right only because of the new tolerance: 1\n" in out
     _, out, report = run()
     assert NONE_WRONG in out and changed in out
-    assert "Right only" not in out
     assert report["rules_changed"] == ["relative_tolerance: was 1e-06, now 0.1"]
 
 
@@ -100,7 +98,7 @@ HELD_OUT = '\n[held_out]\nmatch = ["many.0"]\nreason = "kept"\n'
         ("truth.toml", "minimum_cases = 5", "minimum_cases = 2", "minimum_cases: was 5, now 2"),
         ("truth.toml", '["few.*"]', '["few.0", "few.1"]', "class few: was few.*, now few.0, few.1"),
         ("truth.toml", "[bind]", f"{HELD_OUT}\n[bind]", "held_out: was absent, now many.0, kept"),
-        ("read.py", "import json", "import json, os", "reader: changed"),
+        ("read.py", "import json", "import json, os", "reader read.py: changed"),
     ],
 )
 def test_each_rule_is_named(declaration, run, name, old, new, said):
@@ -228,3 +226,67 @@ def test_the_two_parts_are_not_compared(declaration, run):
     status, out, _ = run("--held-out", "--against", "main.report.json")
     assert status == 2
     assert "main.report.json is about the open part" in out
+
+
+def test_only_cases_that_both_reports_scored_can_change_sides(declaration, run):
+    """A wrong case leaves the held-out part, and the reader renames another: nothing changed."""
+    edit(declaration, "[bind]", f"{HELD_OUT}\n[bind]")
+    spoil(declaration, {"many.0": 0.0, "many.1": 0.0})
+    run()
+    edit(declaration, HELD_OUT, "")
+    for name in ("read.py", "double.py"):
+        text = (declaration.parent / name).read_text()
+        rename = "{k.replace('many.1', 'many.x'): v for k, v in %s.items()}"
+        old = "json.dumps(rows)" if name == "read.py" else "json.dumps(answers)"
+        assert old in text
+        (declaration.parent / name).write_text(
+            text.replace(old, f"json.dumps({rename % old[11:-1]})")
+        )
+    out = run()[1]
+    said = "1 no longer scored (many.1), 1 of those wrong before (many.1), "
+    assert f"{NONE_WRONG.strip()}, {said}2 not in the earlier report (many.0, many.x)\n" in out
+
+
+def test_a_file_that_the_reader_imports_is_a_rule(declaration, run, tmp_path):
+    (declaration.parent / "pick.py").write_text("DROP = []\n")
+    edit(declaration.parent / "read.py", "cases.write", "[rows.pop(k) for k in DROP]\ncases.write")
+    edit(declaration.parent / "read.py", "import json", "from pick import DROP\nimport json")
+    spoil(declaration, {"many.0": 0.0})
+    run()
+    (tmp_path / "base.json").write_text((tmp_path / "main.report.json").read_text())
+    (declaration.parent / "pick.py").write_text("DROP = ['many.0']\n")
+    status, out, _ = run("--against", "base.json")
+    assert status == 1
+    assert "OTHER RULES than in base.json: reader pick.py: changed\n" in out
+    changed = "RULES CHANGED since the first report: reader pick.py: changed\n"
+    assert changed in out and changed in run()[1]
+    assert main(["check", "main.report.json"]) == 0
+
+
+def test_the_earlier_report_of_another_pipeline_is_said_to_be_one(declaration, run):
+    text = declaration.read_text()
+    steps = text[text.index("[[pipeline.main.step]]") :]
+    declaration.write_text(text + steps.replace("pipeline.main", "pipeline.other"))
+    run("--pipeline", "main")
+    _, out, _ = run("--pipeline", "other", "--report", "main.report.json")
+    assert f"Against the earlier main.report.json, of pipeline main: {NONE_WRONG}" in out
+
+
+def test_a_report_that_is_not_there(declaration, run, capsys):
+    assert "outside-truth: there is no report x.json\n" in run("--against", "x.json")[1]
+    assert main(["check", "x.json"]) == 2
+    assert "there is no report x.json\n" in capsys.readouterr().err
+
+
+def test_a_crash_while_writing_keeps_the_old_report(declaration, run, tmp_path, monkeypatch):
+    run()
+    before = (tmp_path / "main.report.json").read_text()
+    write = Path.write_text
+
+    def full_disk(path, text, **more):
+        write(path, text[:100], **more)
+        raise OSError("No space left on device")
+
+    monkeypatch.setattr(Path, "write_text", full_disk)
+    assert run()[0] == 2
+    assert (tmp_path / "main.report.json").read_text() == before

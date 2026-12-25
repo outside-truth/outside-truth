@@ -4,21 +4,22 @@ import difflib
 import os.path
 import platform
 import re
+import struct
 import subprocess
 import sys
 import tempfile
 from collections import defaultdict
-from collections.abc import Iterable
 from importlib.metadata import distributions
 from pathlib import Path
 from typing import Any
 
 from . import running
 from .declaration import Declaration, DeclarationError
-from .running import fill, fresh, sha256
+from .running import PipelineFailed, fill, fresh, sha256
 
 INSTALLED = re.compile("(.*/(?:site|dist)-packages/)(.*)")
-STANDARD = re.compile(r"/lib(64)?/python3\.\d+t?/")
+# The standard library, and what a step wrote into a run's own temporary folder.
+LEFT_OUT = re.compile(r"/lib(64)?/python3\.\d+t?/|/outside-truth-[a-z0-9_]{8}/")
 
 
 def _files(declaration: Declaration, strict: bool) -> set[Path]:
@@ -62,71 +63,69 @@ def _version(name: str, command: list[str], root: Path, strict: bool) -> str:
     return f"unknown: {reason}"
 
 
-def imported(root: Path, work: Path) -> tuple[set[Path], dict[str, str]]:
-    """The Python files in the folder that a run imported, and each package from elsewhere.
+def imported(root: Path, work: Path, folders: str) -> tuple[list[str], set[str]]:
+    """The Python files in `root` that a run imported, and the names of what came from elsewhere.
 
-    Python left a compiled copy of each file at the file's own path, under one of the run's
-    `bytecode` folders. Its standard library and what it runs at every start are left out.
+    Python left a compiled copy of each file at the file's own path, in `folders` of `work`.
     """
-    inside, elsewhere, versions = set(), defaultdict(set), {}
-    for copy in work.glob("*bytecode/**/*.pyc"):
+    inside, installed, names = set(), defaultdict(set), set()
+    for copy in work.glob(f"{folders}/**/*.pyc"):
         source = Path("/", *copy.relative_to(work).parts[1:-1], copy.name.split(".")[0] + ".py")
-        if installed := INSTALLED.match(str(source)):
-            elsewhere[installed[1]].add(installed[2])
-        elif source.is_relative_to(root):
-            inside.add(source)
-        elif not STANDARD.search(str(source)) and work.name not in source.parts:
-            top = source
+        if place := INSTALLED.match(str(source)):
+            installed[place[1]].add(place[2])
+        elif source.is_relative_to(root) and source.is_file():
+            # The copy holds the time and size that its source had when it was imported.
+            name, now = str(source.relative_to(root)), source.stat()
+            if copy.read_bytes()[8:16] != struct.pack("<LL", int(now.st_mtime), now.st_size):
+                raise PipelineFailed(f"changed while the pipeline ran: files {name}")
+            inside.add(name)
+        elif not LEFT_OUT.search(str(source)):
             while any(copy.parent.glob("__init__.*.pyc")):
-                copy, top = copy.parent, top.parent
-            elsewhere[str(top.parent)].add(top.name)
-    for folder, names in elsewhere.items():
-        for package in distributions(path=[folder]):
-            if own := names & {str(f) for f in package.files or ()}:
-                versions[package.name] = package.version
-                names -= own
-        for name in {name.split("/")[0].removesuffix(".py") for name in names}:
-            if not name.startswith("_") and name not in ("sitecustomize", "outside_truth"):
-                versions[name] = "no version"
-    return inside, dict(sorted(versions.items()))
+                copy = copy.parent
+            names.add(copy.name.split(".")[0])
+    for site, files in installed.items():
+        for package in distributions(path=[site]):
+            if own := files & {str(f) for f in package.files or ()}:
+                names.add(package.name)
+                files -= own
+        names |= {f.split("/")[0].removesuffix(".py") for f in files}
+    return sorted(inside), names
 
 
-def not_bound(bound: dict[str, dict[str, str]]) -> list[str]:
-    """The packages that no version command names, neither in its own name nor in its output."""
-    said = " ".join([*bound["tools"], *bound["tools"].values()]).lower().replace("_", "-")
-    plain = {name: re.escape(name.lower().replace("_", "-")) for name in bound["packages"]}
-    return [name for name in plain if not re.search(rf"\b{plain[name]}\b", said)]
-
-
-def rules(declaration: Declaration) -> dict[str, Any]:
-    """What decides which answers count and which are right, whatever the pipeline does."""
-    reader = [declaration.root / word for word in declaration.read]
-    return {
-        "relative_tolerance": declaration.relative_tolerance,
-        "absolute_tolerance": declaration.absolute_tolerance,
-        "minimum_cases": declaration.minimum_cases,
-        "held_out": [*declaration.held_out, declaration.held_out_reason],
-        "reader": [*declaration.read, *(sha256(p) for p in reader if p.is_file())],
-        **{f"class {c.name}": c.match for c in declaration.classes},
-        **{f"truth {f.path}": f.sha256 for f in declaration.files},
-    }
+def not_bound(names: set[str], tools: dict[str, str]) -> list[str]:
+    """The names that no version command has, as whole names, in its own name or its output."""
+    # Python runs the first by itself, and the second is bound anyway.
+    known = ["sitecustomize", "outside_truth"]
+    said = " ".join([*known, *tools, *tools.values()]).lower().replace("_", "-")
+    whole = r"(?<![\w.-]){}(?!\w|[.-][a-z])"
+    plain = {name: re.escape(name.lower().replace("_", "-")) for name in names}
+    return sorted(n for n in names if n[0] != "_" and not re.search(whole.format(plain[n]), said))
 
 
 def bind(
-    declaration: Declaration, *, strict: bool, pipeline: str = "", also: Iterable[Path] = ()
+    declaration: Declaration, *, strict: bool, pipeline: str = "", imported: Any = ([], [])
 ) -> dict[str, dict[str, Any]]:
-    """What a measurement depends on: rules, commands, files, versions, machine and this tool."""
-    own = Path(running.__file__).parent
+    """What a measurement depends on; `imported` names the files that reader and steps imported."""
+    own, root = Path(running.__file__).parent, declaration.root
+    paths = _files(declaration, strict) | {root / name for name in imported[0] + imported[1]}
+    files = {str(p.relative_to(root)): sha256(p) for p in sorted(paths) if p.is_file()}
+    reader = {os.path.normpath(word) for word in declaration.read + imported[0]}
     return {
-        "rules": rules(declaration),
-        "steps": {s.name: s.command for s in declaration.pipelines.get(pipeline, [])},
-        "files": {
-            p.relative_to(declaration.root).as_posix(): sha256(p)
-            for p in sorted(_files(declaration, strict) | set(also))
-            if p.is_file()
+        # What decides which answers count and which are right, whatever the pipeline does.
+        "rules": {
+            "relative_tolerance": declaration.relative_tolerance,
+            "absolute_tolerance": declaration.absolute_tolerance,
+            "minimum_cases": declaration.minimum_cases,
+            "held_out": [*declaration.held_out, declaration.held_out_reason],
+            "reader's command": declaration.read,
+            **{f"reader {name}": files[name] for name in files if name in reader},
+            **{f"class {c.name}": c.match for c in declaration.classes},
+            **{f"truth {f.path}": f.sha256 for f in declaration.files},
         },
+        "steps": {s.name: s.command for s in declaration.pipelines.get(pipeline, [])},
+        "files": files,
         "tools": {
-            name: _version(name, command, declaration.root, strict)
+            name: _version(name, command, root, strict)
             for name, command in declaration.tools.items()
         },
         "platform": {"system": f"{platform.system()} {platform.machine()}"},
@@ -136,8 +135,10 @@ def bind(
 
 def _what_changed(old: Any, new: Any) -> str:
     """The lines or words that differ, and not the shared ones; of a checksum only that it does."""
+    if old is None or new is None:
+        return "added" if old is None else "removed"
     old, new = ("\n".join(x) if isinstance(x, list) else str(x) for x in (old, new))
-    if re.search(r"\b[0-9a-f]{64}$", new):
+    if re.fullmatch("[0-9a-f]{64}", new):
         return "changed"
     diff = list(difflib.unified_diff(old.splitlines(), new.splitlines(), n=0, lineterm=""))[2:]
     gone, come = (", ".join(line[1:] for line in diff if line[0] == sign) for sign in "-+")
@@ -146,15 +147,9 @@ def _what_changed(old: Any, new: Any) -> str:
 
 def differences(before: dict[str, Any], after: dict[str, Any]) -> list[str]:
     """What differs, one line each."""
-    out = []
-    for name in sorted(before.keys() | after.keys()):
-        if name not in before:
-            out.append(f"{name}: added")
-        elif after.get(name) is None:
-            out.append(f"{name}: removed")
-        elif before[name] != after[name]:
-            out.append(f"{name}: {_what_changed(before[name], after[name])}")
-    return out
+    pairs = {name: (before.get(name), after.get(name)) for name in before.keys() | after.keys()}
+    changed = sorted(name for name, (old, new) in pairs.items() if old != new)
+    return [f"{name}: {_what_changed(*pairs[name])}" for name in changed]
 
 
 def changes(held: dict[str, Any], now: dict[str, Any]) -> list[str]:
