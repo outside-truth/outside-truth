@@ -5,12 +5,13 @@ import os.path
 import platform
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
 from . import running
 from .declaration import Declaration, DeclarationError
-from .running import fill, sha256
+from .running import fill, fresh, sha256
 
 
 def _files(declaration: Declaration, strict: bool) -> set[Path]:
@@ -36,10 +37,11 @@ def _files(declaration: Declaration, strict: bool) -> set[Path]:
 
 def _version(name: str, command: list[str], root: Path, strict: bool) -> str:
     """All that the tool's version command says. `strict` refuses a tool that says nothing."""
+    words = fill(command, {"python": sys.executable})
     try:
-        done = subprocess.run(
-            fill(command, {"python": sys.executable}), cwd=root, capture_output=True, text=True
-        )
+        with tempfile.TemporaryDirectory(prefix="outside-truth-") as bytecode:
+            env = fresh(bytecode)
+            done = subprocess.run(words, cwd=root, env=env, capture_output=True, text=True)
     except OSError as error:
         reason = str(error)
     else:

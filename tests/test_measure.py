@@ -1,6 +1,9 @@
 """`measure`: errors out of cases per class, and no rate where there are too few cases."""
 
 import json
+import os
+import subprocess
+import sys
 
 import pytest
 from toy import write_project
@@ -267,3 +270,48 @@ def test_an_unexpected_error_is_not_a_finding(tmp_path, capsys):
     declaration = write_project(tmp_path / "p", wrong=f"{{'many.3': {10**400}}}")
     assert measure(declaration) == (2, None)
     assert "OverflowError" in capsys.readouterr().err
+
+
+def edit_unseen(path, text):
+    """Rewrite a file to the same length and time, which Python takes for no edit."""
+    old = path.stat()
+    assert len(text) == old.st_size
+    path.write_text(text)
+    os.utime(path, ns=(old.st_atime_ns, old.st_mtime_ns))
+
+
+@pytest.fixture
+def cached(tmp_path, monkeypatch):
+    """The toy with an imported helper, of which Python has kept a compiled copy."""
+    monkeypatch.delenv("PYTHONDONTWRITEBYTECODE", raising=False)
+    monkeypatch.delenv("PYTHONPYCACHEPREFIX", raising=False)
+    declaration = write_project(tmp_path / "p")
+    root = declaration.parent
+    (root / "helper.py").write_text("FACTOR = 2\n")
+    script = root / "double.py"
+    script.write_text(script.read_text().replace("2 * float(v)", "FACTOR * float(v)"))
+    script.write_text("from helper import FACTOR\n" + script.read_text())
+    subprocess.run([sys.executable, "-c", "import helper"], cwd=root, check=True)
+    (copy,) = (root / "__pycache__").iterdir()
+    return declaration, root / "helper.py", copy
+
+
+def test_a_step_runs_the_code_that_is_there_now(cached):
+    declaration, helper, copy = cached
+    before = copy.read_bytes()
+    assert measure(declaration)[0] == 0
+    edit_unseen(helper, "FACTOR = 3\n")
+    status, report = measure(declaration)
+    assert (status, rows(report)["many"]["errors"]) == (1, 6)
+    assert [p.read_bytes() for p in copy.parent.iterdir()] == [before]
+
+
+def test_a_version_command_runs_the_code_that_is_there_now(cached, capsys):
+    declaration, helper, _ = cached
+    text = declaration.read_text().replace('files = ["helper.py"]\n', "")
+    declaration.write_text(text.replace('"--version"]', '"versions.py"]'))
+    (declaration.parent / "versions.py").write_text("import helper; print(helper.FACTOR)\n")
+    assert measure(declaration)[0] == 0
+    edit_unseen(helper, "FACTOR = 3\n")
+    assert main(["check", str(declaration.parent / "out.report.json")]) == 1
+    assert "tools python: was 2, now 3" in capsys.readouterr().out

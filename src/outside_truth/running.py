@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import os
 import subprocess
 import sys
 from collections.abc import Callable
@@ -36,10 +37,21 @@ def fill(words: list[str], places: dict[str, Path | str]) -> list[str]:
     return out
 
 
-def _run(command: list[str], root: Path) -> tuple[int | None, str]:
+def fresh(bytecode: Path | str) -> dict[str, str]:
+    """An environment in which Python keeps its compiled files in `bytecode`, a new folder.
+
+    Python would run an old one for a source edited to the same length and time.
+    """
+    return {**os.environ, "PYTHONPYCACHEPREFIX": str(bytecode)}
+
+
+def _run(command: list[str], root: Path, bytecode: Path) -> tuple[int | None, str]:
     """Run in the declaration's folder; its exit status, if it started, and why it failed."""
+    env = fresh(bytecode)
     try:
-        done = subprocess.run(command, cwd=root, capture_output=True, text=True, errors="replace")
+        done = subprocess.run(
+            command, cwd=root, env=env, capture_output=True, text=True, errors="replace"
+        )
     except OSError as error:
         return None, f"could not be started: {error}"
     if done.returncode == 0:
@@ -64,7 +76,7 @@ def read_truth(declaration: Declaration, work: Path) -> tuple[dict[str, Any], Pa
         "cases": cases,
         "inputs": inputs,
     }
-    if reason := _run(fill(declaration.read, places), declaration.root)[1]:
+    if reason := _run(fill(declaration.read, places), declaration.root, work / "bytecode")[1]:
         raise TruthError(f"reading the truth failed, {reason}")
     try:
         expected = json.loads(cases.read_text(encoding="utf-8"))
@@ -91,9 +103,10 @@ def run_pipeline(
     work.mkdir()
     results = work / RESULTS
     places = {"python": sys.executable, "inputs": inputs, "work": work, "results": results}
+    bytecode = work.with_name(f"{work.name}-bytecode")
     lacking = []
     for step in steps:
-        status, reason = _run(fill(step.command, places), declaration.root)
+        status, reason = _run(fill(step.command, places), declaration.root, bytecode)
         output = Path(fill([step.output], places)[0])
         if status == 0 and not output.is_file():
             reason = "exit status 0, but it wrote no output"

@@ -21,6 +21,9 @@ imported files, the files of a folder that a command names, a file named inside 
 `--option=file`, and the versions of libraries and programs. A file outside the folder is bound only if
 you list it there, by a relative path such as `../shared/table.csv`.
 
+Do not start Python with `-E` or `-I` in a command: it then ignores the setting that stops it from running
+an old compiled copy of an edited file.
+
 ## Run it
 
 If the declaration names several pipelines, add `--pipeline NAME` to `measure` and `break`.
