@@ -53,14 +53,21 @@ open. No independent person has reviewed any of it.
 You need [uv](https://docs.astral.sh/uv/) and Python 3.11 or newer, which uv can install. The tool has no runtime
 dependencies. The examples:
 
-- **A real bug**, shown above: two releases of blessed against 34 published pairs, in
+- **The bug shown above**: two releases of blessed against 34 published pairs, in
   [examples/ciede2000](examples/ciede2000/README.md). The releases and their dependencies go into uv's cache.
+- **A second real bug**, also found by others and already fixed, in
+  [examples/partial-correlation](examples/partial-correlation/README.md).
+  [pingouin](https://pingouin-stats.org) is a statistics package for researchers. On NIST's Longley data, which we
+  rewrote in people and dollars, its version 0.6.0 gets 6 of 6 partial correlations wrong, 3 of them with the wrong
+  sign. Version 0.6.1 gets all 6 right. The expected values are derived from NIST's certified ones; NIST does not
+  print them. The input is numerically hard, and we chose it after seeing results. It says nothing about how often
+  real analyses are affected. The first run downloads about 70 MB into uv's cache.
 - **Planted faults**, wrong on purpose: a small statistics pipeline against three of NIST's
   [Statistical Reference Datasets](https://www.itl.nist.gov/div898/strd/), whose answers NIST certified, in
   [examples/nist-strd](examples/nist-strd/truth.toml). The rest of this page uses it.
 
 All outputs here are real, from an Apple M4 Pro with macOS 27.3 and Python 3.14.7. A line with only `…` marks
-lines left out. Download NIST's files first, from the repository's folder:
+lines left out. Download the planted example's files first, from the repository's folder:
 
 ```bash
 uv run outside-truth fetch examples/nist-strd/truth.toml
@@ -183,8 +190,9 @@ date. Outside Truth joins small versions of these ideas around one declared trut
   eye.
 - **Nothing is enforced.** A pipeline or an agent with access to the folder can read the truth's files, the held-out
   part included.
-- **The interval assumes too much.** It treats cases as independent draws. Seven of NIST's coefficients come from one
-  dataset, the three datasets are not a random sample, and some of the colour pairs are nearly the same.
+- **The interval assumes too much.** It treats cases as independent draws. But seven coefficients of the planted
+  example come from one dataset, its three datasets are not a random sample, some of the colour pairs are nearly the
+  same, and the partial correlations of one dataset come from one matrix.
 - **"Current" covers only what is bound.** An unlisted import or library can change without the report going stale.
 - **A report is bound to its platform**, so one made on a Mac reads "stale" on Linux.
 - **`break` only cuts a finished output in half.** It does not kill a step, or delete or corrupt an output. An output
@@ -205,7 +213,7 @@ The reference files are downloaded, checked against a pinned sha256, and not cop
 belong to a Standard Reference Database (SRD 140, [doi:10.18434/T43G6C](https://doi.org/10.18434/T43G6C)), for which
 NIST's [terms](https://www.nist.gov/open/license) allow copyright. The colour pairs come "as is", with no licence
 stated, from [their authors' page](https://hajim.rochester.edu/ece/sites/gsharma/ciede2000/). Neither NIST, nor
-those authors, nor the maintainers of blessed endorse this tool.
+those authors, nor the maintainers of blessed and pingouin endorse this tool.
 
 The code and the skill are under the [MIT licence](LICENSE). The [audit](docs/audit.md) and the
 [draft design](docs/experiment-design.md) are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

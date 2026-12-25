@@ -119,7 +119,15 @@ too few cases.** Closest:
   asks how small a difference the test set can show.
 - The spike-in skill reports results per source, without an interval.
 
-**Cut a pipeline step's output short, and see whether a later step reports it.** We found nothing close.
+**Cut a pipeline step's output short, and see whether a later step reports it.** Two skills also damage something on
+purpose, to see whether a check notices:
+
+- PhysKit tells the agent to feed what a guardrail guards a known-bad value, and to confirm that the guardrail's
+  output changes. One that cannot be shown to fail counts as untested.
+- method-benchmarking adds a degraded copy of a method, with its output shuffled, which must rank last. If it does
+  not, the comparison itself is broken.
+
+Neither cuts a finished step's output and watches the next step.
 
 These are the gaps our draft skill and tool try to fill. "Not found in 17 files" does not mean "does not exist".
 
