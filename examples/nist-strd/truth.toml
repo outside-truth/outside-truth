@@ -60,7 +60,8 @@ name = "regression fit"
 match = ["longley.residual_sd", "longley.r_squared"]
 
 [bind]
-# Files that a command names are bound without being listed.
+# A word of a command that is exactly the path of a file inside this folder is bound without being
+# listed. Everything else must be listed: summarise.py imports two of these files.
 files = ["pipeline/*.py"]
 
 [bind.tools]

@@ -6,6 +6,8 @@ import pytest
 from toy import write_project
 
 from outside_truth.cli import main
+from outside_truth.declaration import load
+from outside_truth.scoring import score
 
 
 def measure(declaration, *args):
@@ -156,3 +158,109 @@ def test_a_tool_whose_version_is_unknown_cannot_be_bound(tmp_path, capsys):
     declaration.write_text(declaration.read_text().replace('"--version"', '"--no-such-option"'))
     assert measure(declaration)[0] == 2
     assert "python" in capsys.readouterr().err
+
+
+COPY_STEP = 'command = ["{python}", "copy.py", '
+
+
+@pytest.mark.parametrize(
+    ("command", "bound"),
+    [
+        (COPY_STEP, True),
+        ('command = ["{python}", "./copy.py", ', True),
+        ('command = ["/usr/bin/env", "{python}", "copy.py", ', True),
+        ('command = ["/usr/bin/env", "{python}", "../outside.py", ', False),
+        ('command = ["{python}", "ABSOLUTE/copy.py", ', False),
+        ('command = ["{python}", "cp", ', False),
+        ("""command = ["sh", "-c", "$0 copy.py $1 $2 #LONG", "{python}", """, False),
+    ],
+)
+def test_only_a_word_that_is_a_files_path_in_the_folder_is_bound(tmp_path, capsys, command, bound):
+    declaration = write_project(tmp_path / "p")
+    root = declaration.parent
+    (tmp_path / "outside.py").write_text((root / "copy.py").read_text())
+    (root / "cp").mkdir()
+    (root / "cp" / "__main__.py").write_text((root / "copy.py").read_text())
+    command = command.replace("ABSOLUTE", str(root)).replace("LONG", "x" * 2000)
+    declaration.write_text(declaration.read_text().replace(COPY_STEP, command))
+    status, report = measure(declaration)
+    assert status == 0
+    files = {"data/doubles.json", "double.py", "helper.py", "read.py", "truth.toml"}
+    assert set(report["bound"]["files"]) == files | ({"copy.py"} if bound else set())
+    # An omission can be seen without opening the report.
+    out = capsys.readouterr().out
+    assert ("copy.py" in out) == bound
+    assert "helper.py" in out and "Bound tools: python" in out
+
+
+def test_two_classes_with_one_name_are_refused(tmp_path, capsys):
+    declaration = write_project(tmp_path / "p")
+    declaration.write_text(declaration.read_text().replace('name = "few"', 'name = "many"'))
+    assert measure(declaration) == (2, None)
+    assert "two classes are named many" in capsys.readouterr().err
+
+
+def test_a_null_expected_value_is_refused(tmp_path, capsys):
+    declaration = write_project(tmp_path / "p")
+    with (declaration.parent / "read.py").open("a") as f:
+        f.write("rows['many.3'] = None\ncases.write_text(json.dumps(rows))\n")
+    assert measure(declaration) == (2, None)
+    err = capsys.readouterr().err
+    assert "many.3" in err and "null" in err
+
+
+def test_a_case_without_an_answer_is_wrong_whatever_the_truth_says(tmp_path):
+    declaration = load(write_project(tmp_path / "p"))
+    assert score(declaration, {"many.0": None}, {}, held_out=False)["classes"][0]["errors"] == 1
+
+
+@pytest.mark.parametrize(
+    "output",
+    ["numbers.txt", "/tmp/numbers.txt", "{work}/../numbers.txt", "{work}numbers.txt", "{inputs}/n"],
+)
+def test_an_output_that_an_earlier_run_may_have_left_is_refused(tmp_path, capsys, output):
+    declaration = write_project(tmp_path / "p")
+    text = declaration.read_text()
+    text = text.replace('output = "{work}/numbers.txt"', f'output = "{output}"')
+    declaration.write_text(text)
+    assert measure(declaration) == (2, None)
+    err = capsys.readouterr().err
+    assert "copy" in err and "must be under {work}/" in err
+
+
+def test_an_empty_held_out_table_is_refused(tmp_path, capsys):
+    assert measure(write_project(tmp_path / "p", extra="\n[held_out]\n")) == (2, None)
+    assert "[held_out]: match is missing" in capsys.readouterr().err
+
+
+def test_the_reason_for_holding_out_is_printed(tmp_path, capsys):
+    measure(write_project(tmp_path / "p", extra=HELD_OUT))
+    assert "kept from tuning" in capsys.readouterr().out
+
+
+def test_each_part_has_its_own_default_report(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    declaration = write_project(tmp_path / "p", extra=HELD_OUT, minimum=1)
+    assert main(["measure", str(declaration)]) == 0
+    assert main(["measure", str(declaration), "--held-out"]) == 0
+    parts = {p.name: json.loads(p.read_text())["part"] for p in tmp_path.glob("*.report.json")}
+    assert parts == {"main.report.json": "open", "main.held-out.report.json": "held-out"}
+
+
+def test_the_report_says_what_it_was_measured_against(tmp_path):
+    _, report = measure(write_project(tmp_path / "p"))
+    assert report["truth"] == {
+        "name": "Doubles",
+        "source": "https://example.org/doubles",
+        "version": "1",
+        "established_by": "arithmetic",
+        "does_not_cover": ["negative numbers"],
+    }
+    assert (report["relative_tolerance"], report["absolute_tolerance"]) == (1e-6, 0.0)
+    assert report["minimum_cases"] == 5
+
+
+def test_an_unexpected_error_is_not_a_finding(tmp_path, capsys):
+    declaration = write_project(tmp_path / "p", wrong=f"{{'many.3': {10**400}}}")
+    assert measure(declaration) == (2, None)
+    assert "OverflowError" in capsys.readouterr().err

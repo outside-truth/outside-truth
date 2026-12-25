@@ -87,8 +87,8 @@ def test_the_planted_variance_is_caught(tmp_path):
 
 
 @needs_nist
-def test_a_cut_table_is_noticed_only_with_the_end_check(capsys):
+def test_a_cut_table_is_reported_only_with_the_end_check(capsys):
     assert main(["break", str(TRUTH), "--pipeline", "sound"]) == 0
-    assert "NOT NOTICED" not in capsys.readouterr().out
+    assert "NOT REPORTED" not in capsys.readouterr().out
     assert main(["break", str(TRUTH), "--pipeline", "planted-no-end-check"]) == 1
-    assert "NOT NOTICED" in capsys.readouterr().out
+    assert "NOT REPORTED" in capsys.readouterr().out

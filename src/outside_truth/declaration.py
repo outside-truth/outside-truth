@@ -183,8 +183,10 @@ def load(path: Path) -> Declaration:
     classes = [ResultClass(**_take(c, "[[class]]", name=str, match=list)) for c in top["class"]]
     for c in classes:
         _words(c.match, f"[[class]] {c.name}: match")
+        if [other.name for other in classes].count(c.name) > 1:
+            raise DeclarationError(f"[[class]]: two classes are named {c.name}")
     held_out = {"match": [], "reason": ""}
-    if top["held_out"]:
+    if "held_out" in raw:
         held_out = _take(top["held_out"], "[held_out]", match=list, reason=str)
         _words(held_out["match"], "[held_out] match")
     bind = _take(top["bind"], "[bind]", files=(list, []), tools=(dict, {}))
@@ -198,8 +200,13 @@ def load(path: Path) -> Declaration:
             for s in _take(table, f"[pipeline.{name}]", step=list)["step"]
         ]
         for step in steps:
-            words = [*_words(step.command, f"{where} {step.name}"), step.output]
-            _placeholders(words, {"python", "inputs", "work", "results"}, f"{where} {step.name}")
+            at = f"{where} {step.name}"
+            words = [*_words(step.command, at), step.output]
+            _placeholders(words, {"python", "inputs", "work", "results"}, at)
+            # Anywhere else, a file that an earlier run left could pass for this run's.
+            inside = step.output.startswith("{work}/") and ".." not in Path(step.output).parts
+            if not inside and step.output != "{results}":
+                raise DeclarationError(f"{at}: output must be under {{work}}/ or be {{results}}")
         if not steps or steps[-1].output != "{results}":
             raise DeclarationError(f"{where}: the last step's output must be {{results}}")
         pipelines[name] = steps

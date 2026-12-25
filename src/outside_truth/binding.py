@@ -1,5 +1,7 @@
 """Binding a report to the bytes and versions it was measured on."""
 
+import difflib
+import os.path
 import platform
 import subprocess
 import sys
@@ -12,15 +14,18 @@ from .running import fill, sha256
 
 
 def _files(declaration: Declaration, strict: bool) -> set[Path]:
-    """The declaration, the truth, every file a command names, and the listed patterns' files.
+    """The declaration, the truth, the files that are words of a command, and the listed ones.
 
+    Such a word is exactly the path of a file inside the folder; an absolute path is not one.
     `strict` refuses a pattern that matches nothing: a mistake when measuring, and a removed file
     when an old report is checked.
     """
     root = declaration.root
     found = {declaration.path, *(declaration.directory / f.path for f in declaration.files)}
     commands = [declaration.read, *(s.command for p in declaration.pipelines.values() for s in p)]
-    found |= {root / word for command in commands for word in command if (root / word).is_file()}
+    words = {word for command in commands for word in command if not os.path.isabs(word)}
+    paths = {Path(os.path.normpath(root / word)) for word in words}
+    found |= {p for p in paths if p.is_relative_to(root) and os.path.isfile(p)}
     for pattern in declaration.bound_files:
         matched = [p for p in root.glob(pattern) if p.is_file()]
         if strict and not matched:
@@ -30,18 +35,18 @@ def _files(declaration: Declaration, strict: bool) -> set[Path]:
 
 
 def _version(name: str, command: list[str], root: Path, strict: bool) -> str:
-    """What the tool says its version is. `strict` refuses a tool that does not say."""
+    """All that the tool's version command says. `strict` refuses a tool that says nothing."""
     try:
         done = subprocess.run(
             fill(command, {"python": sys.executable}), cwd=root, capture_output=True, text=True
         )
     except OSError as error:
-        said, reason = "", str(error)
+        reason = str(error)
     else:
-        said = done.stdout.strip() or done.stderr.strip()
+        said = (done.stdout + done.stderr).strip()
         reason = f"exit status {done.returncode}"
         if done.returncode == 0 and said:
-            return said.splitlines()[0]
+            return said
     if strict:
         raise DeclarationError(f"[bind.tools] {name} gives no version: {reason}")
     return f"unknown: {reason}"
@@ -65,6 +70,13 @@ def bind(declaration: Declaration, *, strict: bool) -> dict[str, dict[str, str]]
     }
 
 
+def _lines_changed(old: str, new: str) -> str:
+    """The lines that differ between two versions, and not the ones that they share."""
+    diff = list(difflib.unified_diff(old.splitlines(), new.splitlines(), n=0, lineterm=""))[2:]
+    gone, come = (", ".join(line[1:] for line in diff if line[0] == sign) for sign in "-+")
+    return f"was {gone or 'absent'}, now {come or 'absent'}"
+
+
 def changes(held: dict[str, Any], now: dict[str, Any]) -> list[str]:
     """What differs, one line each."""
     out = []
@@ -80,7 +92,7 @@ def changes(held: dict[str, Any], now: dict[str, Any]) -> list[str]:
             elif new is None:
                 out.append(f"{label}: removed")
             elif group in ("tools", "platform"):
-                out.append(f"{label}: was {old}, now {new}")
+                out.append(f"{label}: {_lines_changed(old, new)}")
             else:
                 out.append(f"{label}: changed")
     return out
