@@ -90,5 +90,7 @@ def test_the_filled_template_measures(tmp_path):
     command = ["measure", str(tmp_path / "truth.toml"), "--report", str(tmp_path / "report.json")]
     assert main(command) == 0
     assert main([*command, "--held-out"]) == 0
-    (tmp_path / "helper.py").write_text("def double(n):\n    return 3 * n\n")
+    # Python takes an edit of the same length in the same second for no edit, and runs its cached
+    # copy of an imported file. So this one is longer.
+    (tmp_path / "helper.py").write_text("def double(n):\n    return 2 * n + 1\n")
     assert main(command) == 1
