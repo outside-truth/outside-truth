@@ -29,15 +29,14 @@ def few(names: list[str]) -> str:
     return ", ".join(names[:5]) + more
 
 
-def describe(row: dict[str, Any]) -> str:
-    if row["measured"]:
-        low, high = row["interval"]
-        return (
-            f"{row['errors']} of {row['cases']} wrong ({percent(row['rate'])}), "
-            f"95% interval {percent(low)} to {percent(high)}"
-        )
-    seen = f"; {row['errors']} of them wrong" if row["errors"] else ""
-    return f"not measured: {row['reason']}{seen}"
+def describe(row: dict[str, Any], part: str, minimum: int) -> str:
+    said = f"{row['errors']} of {row['cases']} wrong" if row["cases"] else "no cases"
+    if row["not_scored"]:
+        said += f", {row['not_scored']} more {'held out' if part == 'open' else 'in the open part'}"
+    if not row["measured"]:
+        return f"{said}; no rate, the minimum is {minimum} cases"
+    low, high = map(percent, row["interval"])
+    return f"{said} ({percent(row['rate'])}), 95% interval {low} to {high}"
 
 
 def print_report(declaration: Declaration, report: dict[str, Any]) -> None:
@@ -48,14 +47,12 @@ def print_report(declaration: Declaration, report: dict[str, Any]) -> None:
     print()
     width = max(len(row["class"]) for row in report["classes"])
     for row in report["classes"]:
-        print(f"  {row['class']:<{width}}  {describe(row)}")
+        said = describe(row, report["part"], declaration.minimum_cases)
+        print(f"  {row['class']:<{width}}  {said}")
     print()
     for case in report.get("wrong", []):
         got = "no answer" if case["got"] is None else repr(case["got"])
         print(f"Wrong: {case['case']}: the truth is {case['expected']!r}, the pipeline gave {got}")
-    if report["not_scored"]:
-        other = "held-out" if report["part"] == "open" else "open"
-        print(f"{report['not_scored']} {other} cases were not scored in this run.")
     if declaration.held_out:
         print(f"Held out because: {declaration.held_out_reason}")
     for group in ("files", "tools"):

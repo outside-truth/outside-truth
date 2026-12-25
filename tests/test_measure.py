@@ -43,9 +43,8 @@ def test_a_class_under_the_minimum_gets_a_reason_and_no_rate(tmp_path, capsys):
     _, report = measure(write_project(tmp_path / "p"))
     few = rows(report)["few"]
     assert few["measured"] is False
-    assert few["reason"] == "2 cases, the minimum is 5"
     assert "rate" not in few and "interval" not in few
-    assert "not measured" in capsys.readouterr().out
+    assert "  few   0 of 2 wrong; no rate, the minimum is 5 cases\n" in capsys.readouterr().out
 
 
 def test_an_error_seen_in_an_unmeasured_class_is_not_hidden(tmp_path, capsys):
@@ -53,7 +52,7 @@ def test_an_error_seen_in_an_unmeasured_class_is_not_hidden(tmp_path, capsys):
     assert status == 1
     assert rows(report)["few"]["errors"] == 1
     assert "rate" not in rows(report)["few"]
-    assert "1 of them wrong" in capsys.readouterr().out
+    assert "  few   1 of 2 wrong; no rate" in capsys.readouterr().out
 
 
 def test_a_difference_inside_the_tolerance_is_right(tmp_path):
@@ -86,8 +85,10 @@ reason = "kept from tuning"
 def test_held_out_cases_are_left_out_and_said_so(tmp_path, capsys):
     status, report = measure(write_project(tmp_path / "p", extra=HELD_OUT, wrong={"many.0": 0.0}))
     assert (status, report["part"]) == (0, "open")
-    assert rows(report)["many"]["cases"] == 5
-    assert "3 held-out cases were not scored" in capsys.readouterr().out
+    assert (rows(report)["many"]["cases"], rows(report)["many"]["not_scored"]) == (5, 1)
+    out = capsys.readouterr().out
+    assert "  many  0 of 5 wrong, 1 more held out (0%), 95% interval 0% to 52%\n" in out
+    assert "  few   no cases, 2 more held out; no rate, the minimum is 5 cases\n" in out
 
 
 def test_the_held_out_part_gives_counts_and_no_names(tmp_path, capsys):
@@ -96,7 +97,9 @@ def test_the_held_out_part_gives_counts_and_no_names(tmp_path, capsys):
     assert (status, report["part"]) == (1, "held-out")
     assert rows(report)["many"]["errors"] == 1
     assert "wrong" not in report
-    assert "many.0" not in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "  many  1 of 1 wrong, 5 more in the open part; no rate, the minimum is 5 cases\n" in out
+    assert "many.0" not in out
 
 
 def test_a_truth_file_that_changed_is_refused(tmp_path, capsys):
@@ -163,13 +166,6 @@ def test_a_bound_pattern_that_matches_no_file_is_refused(tmp_path, capsys, folde
         (declaration.parent / "helper.py").mkdir()
     assert measure(declaration)[0] == 2
     assert "helper.py" in capsys.readouterr().err
-
-
-def test_a_class_that_is_all_held_out_says_so(tmp_path):
-    _, report = measure(write_project(tmp_path / "p", extra=HELD_OUT))
-    assert rows(report)["few"]["reason"] == (
-        "0 cases in this part and 2 in the other, the minimum is 5"
-    )
 
 
 def test_nothing_measured_is_not_a_pass(tmp_path, capsys):
