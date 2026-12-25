@@ -18,18 +18,19 @@ outside truth reports it when it is run on the version before the fix.
 
 `partial_corr` inverted the covariance matrix in the data's own units, with NumPy's `pinv`. When the
 variables differ by many orders of magnitude, digits are lost, and `pinv` drops what is smaller than 1e-15 of
-the largest part. The code worked this way from version 0.4.0 (August 2021) to 0.6.0. A user reported the instability in
-March 2024 ([issue 411](https://github.com/raphaelvallat/pingouin/issues/411)), and another in March 2026, with
-an example ([issue 509](https://github.com/raphaelvallat/pingouin/issues/509)). The maintainer released a fix the next
-day: 0.6.1 standardises the variables first
-([pull request 510](https://github.com/raphaelvallat/pingouin/pull/510)).
+the largest part. The code worked this way from version 0.4.0 (August 2021) to 0.6.0. A user reported the
+instability in March 2024 ([issue 411](https://github.com/raphaelvallat/pingouin/issues/411)). Another reported it
+in March 2026, with an example, and proposed the line that fixes it
+([issue 509](https://github.com/raphaelvallat/pingouin/issues/509)). The maintainer released a fix the next day:
+0.6.1 standardises the variables first ([pull request 510](https://github.com/raphaelvallat/pingouin/pull/510)).
 
 The package's own test of `partial_corr` passes at 0.6.0. It compares with an R package, to seven decimals,
 which is a good test. But where the tests of 0.6.0 check a partial correlation's value, the columns have similar spreads,
 within a factor of about four. The fix added a test that changes a variable's scale.
 
 **The input is hard, and not only for pingouin.** On the same numbers the default regression of statsmodels
-0.14.6 also gets all six wrong, two with the wrong sign. Its summary does warn that the condition number is large.
+0.14.6 also gets all six wrong, two with the wrong sign, when we compute the correlations from its t-values.
+Its summary does warn that the condition number is large, and its other method, `fit(method="qr")`, gets all six right.
 
 ## The truth
 
@@ -73,7 +74,9 @@ uv run outside-truth measure examples/partial-correlation/truth.toml --pipeline 
   Wampler5                                       not measured: 0 cases in this part and 5 in the other, the minimum is 5
 ```
 
-- Wampler3, 4 and 5 are NIST's generated sets, powers of one variable. The errors there are small, at most 0.00016.
+- Wampler3, 4 and 5 are NIST's generated sets, powers of one variable. In absolute terms the errors of 0.6.0 there
+  are small, at most 0.00016. Relative to Wampler5's tiny values they are large: that largest error is on a true
+  value of 0.00023, and x1 is off by 11 times its value.
 - With `--held-out`, Wampler5 has 5 of 5 wrong for 0.6.0 and 0 of 5 wrong for 0.6.1.
 - `largest_errors.py` prints the size of the errors in every class.
 - `outside-truth break` reports a cut table, by a check in our own step.

@@ -157,8 +157,9 @@ import pandas as pd
 import statsmodels.api as sm
 
 table = pd.read_csv(sys.argv[1])
-fit = sm.OLS(table["y"], sm.add_constant(table.drop(columns="y"))).fit()
-print(*(fit.tvalues / (fit.tvalues**2 + fit.df_resid) ** 0.5).iloc[1:])
+model = sm.OLS(table["y"], sm.add_constant(table.drop(columns="y")))
+for fit in model.fit(method="qr"), model.fit():
+    print(*(fit.tvalues / (fit.tvalues**2 + fit.df_resid) ** 0.5).iloc[1:])
 print("The condition number is large" in fit.summary().as_text())
 """
 
@@ -171,7 +172,8 @@ def test_statsmodels_default_fails_on_the_rescaled_input_too_but_warns(reader, r
     *python, _ = load(TRUTH).tools["pingouin 0.6.0 and what it runs with"]
     command = [*python, "-c", STATSMODELS, table]
     done = subprocess.run(command, cwd=HERE, capture_output=True, text=True, check=True)
-    values, warned = done.stdout.splitlines()
+    by_qr, values, warned = done.stdout.splitlines()
+    assert [*map(float, by_qr.split())] == pytest.approx([*answers.values()], rel=0, abs=5e-8)
     pairs = list(zip(answers.values(), map(float, values.split()), strict=True))
     assert all(abs(got - truth) > 5e-8 for truth, got in pairs)
     assert sum(got * truth < 0 for truth, got in pairs) == 2

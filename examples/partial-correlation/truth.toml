@@ -88,7 +88,7 @@ python = ["{python}", "--version"]
   "python", "pipeline/versions.py",
 ]
 
-# The last release with the bug, which is in the package since 0.4.0.
+# The last release with the bug, which is in partial_corr since 0.4.0.
 [[pipeline.pingouin-0-6-0.step]]
 name = "design"
 command = ["{python}", "pipeline/design.py", "{inputs}", "{work}/table.csv"]
