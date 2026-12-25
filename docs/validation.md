@@ -21,7 +21,8 @@ On 25 December 2026, at commit 4525f8d, [GitHub's machines](https://github.com/o
 ran 204 tests and five of the examples on Ubuntu 24.04 (x86_64) and macOS 26 (Apple silicon), each with Python 3.11 and
 3.14. All passed, and none was skipped. Two tests of the lens example, which need several hundred megabytes of packages,
 were left out by name. They passed in [a run of their own](https://github.com/outside-truth/outside-truth/actions/runs/51726973734) on Ubuntu with Python 3.14. On macOS the two
-releases of Optiland have run by hand only.
+releases of Optiland have run only outside that workflow, started by coding agents. The tool has
+changed since: the comparison of reports, and the binding of imported files, have been tested on one Mac so far.
 
 ## The tool
 
@@ -31,14 +32,15 @@ We also damaged the code on purpose, one line at a time, to see which tests noti
 | Part | The tests rule out | Still unchecked |
 |---|---|---|
 | **Interval** ([tests](../tests/test_interval.py)) | A shifted or one-sided interval, to nine decimals, at the counts tried | We compared it with its definition, not with another program |
-| **Comparison** ([tests](../tests/test_scoring.py)) | A missing answer, NaN or text counted as right; a tolerance of another size than declared | A negative or infinite tolerance is not refused. Very large whole numbers are compared as rounded ones |
+| **Comparison** ([tests](../tests/test_scoring.py)) | A missing answer, NaN or text counted as right; a tolerance of another size than declared; an infinite, negative or NaN tolerance | Very large whole numbers are compared as rounded ones |
 | **Counts and rates** ([tests](../tests/test_measure.py)) | A wrong rate, interval or printed percentage; a rate for too few cases; an error hidden in such a class; a case in no class or in two | Whether the screen names what the truth does not cover |
 | **Held-out part** ([tests](../tests/test_measure.py)) | Held-out cases scored in the open run; the failing ones named | Nothing stops a person or a pipeline from reading the truth's files |
-| **Binding** ([tests](../tests/test_check.py)) | "Current" after a change to a bound file, a version, the platform or the tool itself, or after a bound file was added or removed | A file that nobody lists is not seen |
+| **Binding** ([tests](../tests/test_check.py)) | "Current" after a change to a bound file, a version, the platform or the tool itself, or after a bound file was added or removed, or after a change to a Python file in the folder that the run imported | Data files, settings, other languages, imports from a zip file, and a library changed under the same version |
 | **Declaration** ([tests](../tests/test_measure.py)) | An unknown key, an output outside the run's folder, or two steps with one output accepted | Its refusal of a misspelt `{name}`, a value of the wrong type, an empty list, a malformed sha256, and a last step that does not write `{results}` |
-| **Running the steps** ([tests](../tests/test_measure.py)) | A report after a step failed, after a bound file changed during the run, or on a truth file that is not the declared one | The two gaps at the end of this page |
+| **Running the steps** ([tests](../tests/test_measure.py)) | A report after a step failed, after a bound file changed during the run, or on a truth file that is not the declared one | The gaps at the end of this page |
+| **Comparison of reports** ([tests](../tests/test_compare.py)) | A changed rule that is not named, or is forgotten after a second run; a case said to have become wrong that only one report scored; a file that is no report overwritten | Deleting, editing or renaming the report loses the history |
 | **`break`** ([tests](../tests/test_break.py)) | Credit for a failure that only this tool noticed, or that came before the cut; damage to your own files | It knows one kind of damage: the second half is gone. A step that changes its own inputs can spoil the runs after it |
-| **`fetch`** ([tests](../tests/test_fetch.py)) | Other bytes than declared; an existing file replaced; a file outside the folder or in `.git`, in the ways we tried; an address that is not https | It follows a redirect, also to an address that is not https; the bytes must still match. The tests use no real network |
+| **`fetch`** ([tests](../tests/test_fetch.py)) | Other bytes than declared; an existing file replaced; a file outside the folder or in `.git`, in the ways we tried; an address that is not https, or a redirect to one | The tests use no real network |
 | **Draft skill** ([tests](../tests/test_skill.py)) | A header that is not in the format; a template that does not work when filled in | Whether it helps an agent |
 
 ## The readers of the examples
@@ -64,8 +66,8 @@ new file, and `check` said "current".
 
 Since [commit 9edc4e3](https://github.com/outside-truth/outside-truth/commit/9edc4e365c11fb83c5866d2befb487a6cf5d14d2) every
 run, and every version command, starts with an empty folder for compiled files, and two [tests](../tests/test_measure.py)
-hold that. Two gaps remain, and no test covers them:
+hold that. Now each step has its own folder too, and a test holds that. Two gaps remain, and no test covers them:
 
-- **The steps of one run share the folder.** If a step imports a module and then rewrites it in that way, the next step can
-  run the old copy.
-- **Python started with `-E` or `-I`, or through `env -i`,** ignores the setting.
+- **Python started with `-E` or `-I`, or through `env -i`,** ignores the setting. The tool then cannot see what was imported
+  either.
+- **An imported file edited during the run** gives no report, unless the edit keeps its length within the same second.

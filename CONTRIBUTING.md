@@ -43,6 +43,8 @@ up to 3 GB in uv's cache. To run them too, first run this, which also ends with 
 uv run outside-truth measure examples/lens-aberrations/truth.toml --pipeline optiland-0-6-1
 ```
 
+If `measure` says that a file "is no usable report", an older version of the tool made it: move it away.
+
 Then run the checks:
 
 ```bash
