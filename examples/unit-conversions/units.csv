@@ -1,0 +1,157 @@
+unit,group,name in SP 811,converted to
+angstrom,length,ångström (Å),meter
+astronomical_unit,length,astronomical unit (ua),meter
+chain_survey,length,chain (based on U.S. survey foot) (ch),meter
+fathom_survey,length,fathom (based on U.S. survey foot),meter
+fermi,length,fermi,meter
+foot,length,foot (ft),meter
+foot_survey,length,foot (U.S. survey) (ft),meter
+inch,length,inch (in),meter
+micron,length,micron (μ),meter
+mil,length,mil (0.001 in),meter
+mile,length,mile (mi),meter
+mile_nautical,length,"mile, nautical",meter
+mile_survey,length,mile (based on U.S. survey foot) (mi),meter
+parsec,length,parsec (pc),meter
+pica_computer,length,pica (computer) (1/6 in),meter
+pica_printers,length,pica (printer’s),meter
+point_computer,length,point (computer) (1/72 in),meter
+point_printers,length,point (printer’s),meter
+rod_survey,length,rod (based on U.S. survey foot) (rd),meter
+yard,length,yard (yd),meter
+acre_survey,area-volume,acre (based on U.S. survey foot),meter**2
+are,area-volume,are (a),meter**2
+barn,area-volume,barn (b),meter**2
+circular_mil,area-volume,circular mil,meter**2
+darcy,area-volume,darcy,meter**2
+hectare,area-volume,hectare (ha),meter**2
+acre_foot_survey,area-volume,acre foot (based on U.S. survey foot),meter**3
+barrel_petroleum,area-volume,"barrel [for petroleum, 42 gallons (U.S.)](bbl)",meter**3
+bushel_us,area-volume,bushel (U.S.) (bu),meter**3
+cord,area-volume,cord (128 ft3),meter**3
+cup_us,area-volume,cup (U.S.),meter**3
+fluid_ounce_imperial,area-volume,ounce [Canadian and U.K. fluid (Imperial)] (fl oz),meter**3
+fluid_ounce_us,area-volume,ounce (U.S. fluid) (fl oz),meter**3
+gallon_imperial,area-volume,gallon [Canadian and U.K. (Imperial)] (gal),meter**3
+gallon_us,area-volume,gallon (U.S.) (gal),meter**3
+gill_imperial,area-volume,gill [Canadian and U.K. (Imperial)] (gi),meter**3
+gill_us,area-volume,gill (U.S.) (gi),meter**3
+liter,area-volume,liter (L),meter**3
+peck_us,area-volume,peck (U.S.) (pk),meter**3
+pint_us_dry,area-volume,pint (U.S. dry) (dry pt),meter**3
+pint_us_liquid,area-volume,pint (U.S. liquid) (liq pt),meter**3
+quart_us_dry,area-volume,quart (U.S. dry) (dry qt),meter**3
+quart_us_liquid,area-volume,quart (U.S. liquid) (liq qt),meter**3
+stere,area-volume,stere (st),meter**3
+tablespoon,area-volume,tablespoon,meter**3
+teaspoon,area-volume,teaspoon,meter**3
+ton_register,area-volume,"ton, register",meter**3
+carat,mass-force-pressure,"carat, metric",kilogram
+grain,mass-force-pressure,grain (gr),kilogram
+hundredweight_long,mass-force-pressure,"hundredweight (long, 112 lb)",kilogram
+hundredweight_short,mass-force-pressure,"hundredweight (short, 100 lb)",kilogram
+ounce,mass-force-pressure,ounce (avoirdupois) (oz),kilogram
+ounce_troy,mass-force-pressure,ounce (troy or apothecary) (oz),kilogram
+pennyweight,mass-force-pressure,pennyweight (dwt),kilogram
+pound,mass-force-pressure,pound (avoirdupois) (lb),kilogram
+pound_troy,mass-force-pressure,pound (troy or apothecary) (lb),kilogram
+slug,mass-force-pressure,slug (slug),kilogram
+ton_assay,mass-force-pressure,"ton, assay (AT)",kilogram
+ton_long,mass-force-pressure,"ton, long (2240 lb)",kilogram
+ton_metric,mass-force-pressure,"ton, metric (t)",kilogram
+ton_short,mass-force-pressure,"ton, short (2000 lb)",kilogram
+denier,mass-force-pressure,denier,kilogram/meter
+tex,mass-force-pressure,tex,kilogram/meter
+dyne,mass-force-pressure,dyne (dyn),newton
+kilogram_force,mass-force-pressure,kilogram-force (kgf),newton
+kip,mass-force-pressure,kip (1 kip =1 000 lbf),newton
+ounce_force,mass-force-pressure,ounce (avoirdupois)-force (ozf),newton
+pound_force,mass-force-pressure,pound-force (lbf),newton
+poundal,mass-force-pressure,poundal,newton
+ton_force,mass-force-pressure,ton-force (2000 lbf),newton
+atmosphere_standard,mass-force-pressure,"atmosphere, standard (atm)",pascal
+atmosphere_technical,mass-force-pressure,"atmosphere, technical (at)",pascal
+bar,mass-force-pressure,bar (bar),pascal
+centimeter_of_mercury,mass-force-pressure,"centimeter of mercury, conventional (cmHg)",pascal
+centimeter_of_water,mass-force-pressure,"centimeter of water, conventional (cmH2O)",pascal
+foot_of_mercury,mass-force-pressure,"foot of mercury, conventional (ftHg)",pascal
+foot_of_water,mass-force-pressure,"foot of water, conventional (ftH2O)",pascal
+inch_of_mercury,mass-force-pressure,"inch of mercury, conventional (inHg)",pascal
+inch_of_water,mass-force-pressure,"inch of water, conventional (inH2O)",pascal
+kip_per_square_inch,mass-force-pressure,kip per square inch (ksi) (kip / in2),pascal
+millimeter_of_mercury,mass-force-pressure,"millimeter of mercury, conventional (mmHg)",pascal
+psi,mass-force-pressure,psi (pound-force per square inch) (lbf / in2),pascal
+torr,mass-force-pressure,torr (Torr),pascal
+btu_it,energy-power-time,British thermal unitIT (BtuIT),joule
+btu_th,energy-power-time,British thermal unitth (BtuIT),joule
+calorie_it,energy-power-time,calorieIT (calIT),joule
+calorie_th,energy-power-time,calorieth (calth),joule
+erg,energy-power-time,erg (erg),joule
+foot_pound_force,energy-power-time,foot pound-force (ft · lbf),joule
+foot_poundal,energy-power-time,foot poundal,joule
+quad,energy-power-time,quad (1015 BtuIT),joule
+therm_ec,energy-power-time,therm (EC),joule
+therm_us,energy-power-time,therm (U.S.),joule
+ton_of_tnt,energy-power-time,ton of TNT (energy equivalent),joule
+watt_hour,energy-power-time,watt hour (W · h),joule
+horsepower,energy-power-time,horsepower (550 ft · lbf / s) (hp),watt
+horsepower_electric,energy-power-time,horsepower (electric),watt
+horsepower_metric,energy-power-time,horsepower (metric),watt
+ton_of_refrigeration,energy-power-time,ton of refrigeration (12 000 BtuIT / h),watt
+day,energy-power-time,day (d),second
+day_sidereal,energy-power-time,day (sidereal),second
+hour,energy-power-time,hour (h),second
+hour_sidereal,energy-power-time,hour (sidereal),second
+minute,energy-power-time,minute (min),second
+minute_sidereal,energy-power-time,minute (sidereal),second
+shake,energy-power-time,shake,second
+year_365_days,energy-power-time,year (365 days),second
+year_sidereal,energy-power-time,year (sidereal),second
+year_tropical,energy-power-time,year (tropical),second
+arcminute,other,minute (angle) ('),radian
+arcsecond,other,"second (angle) ("")",radian
+degree,other,degree (angle) (º),radian
+gon,other,gon (also called grade) (gon),radian
+mil_angle,other,mil (angle),radian
+revolution,other,revolution (r),radian
+knot,other,knot (nautical mile per hour),meter/second
+mile_per_hour,other,mile per hour (mi / h),meter/second
+free_fall_standard,other,"acceleration of free fall, standard (gn)",meter/second**2
+gal,other,gal (Gal),meter/second**2
+fahrenheit_interval,other,degree Fahrenheit (temperature interval) (ºF),kelvin
+rankine_interval,other,degree Rankine (temperature interval) (ºR),kelvin
+poise,other,poise (P),pascal*second
+rhe,other,rhe,1/pascal/second
+stokes,other,stokes (St),meter**2/second
+kayser,other,kayser (K),1/meter
+footcandle,other,footcandle,lux
+phot,other,phot (ph),lux
+footlambert,other,footlambert,candela/meter**2
+lambert,other,lambert,candela/meter**2
+stilb,other,stilb (sb),candela/meter**2
+langley,other,langley (calth / cm2),joule/meter**2
+curie,other,curie (Ci),becquerel
+rad_dose,other,rad (absorbed dose) (rad),gray
+rem,other,rem (rem),sievert
+roentgen,other,roentgen (R),coulomb/kilogram
+abampere,other,abampere,ampere
+abcoulomb,other,abcoulomb,coulomb
+abfarad,other,abfarad,farad
+abhenry,other,abhenry,henry
+abmho,other,abmho,siemens
+abohm,other,abohm,ohm
+abvolt,other,abvolt,volt
+statampere,other,statampere,ampere
+statcoulomb,other,statcoulomb,coulomb
+statfarad,other,statfarad,farad
+stathenry,other,stathenry,henry
+statmho,other,statmho,siemens
+statohm,other,statohm,ohm
+statvolt,other,statvolt,volt
+debye,other,debye (D),coulomb*meter
+gamma,other,gamma (γ),tesla
+gauss,other,"gauss (Gs, G)",tesla
+gilbert,other,gilbert (Gi),ampere
+maxwell,other,maxwell (Mx),weber
+oersted,other,oersted (Oe),ampere/meter
+unit_pole,other,unit pole,weber
