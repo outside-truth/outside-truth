@@ -107,7 +107,8 @@ declared minimum of five, so they get no rate.
 The [colour tests of 1.52](https://github.com/jquast/blessed/blob/1.52/tests/test_color.py) passed. They ask
 that equal colours have distance 0 and that different colours have a distance above 0. Where they compute
 distances and ask for one exact terminal colour, the colour they start from is itself in the palette, so its
-distance is 0. Elsewhere they accept a range. All of that also holds for a wrong formula. What was missing was a number from outside.
+distance is 0. Elsewhere they accept a range. All of that also holds for a wrong formula. What was missing was a
+number from outside.
 
 ## What this does not show
 
