@@ -51,10 +51,8 @@ def score(
             "established_by": declaration.established_by,
             "does_not_cover": declaration.does_not_cover,
         },
-        "relative_tolerance": declaration.relative_tolerance,
-        "absolute_tolerance": declaration.absolute_tolerance,
-        "minimum_cases": declaration.minimum_cases,
         "part": "held-out" if held_out else "open",
+        "cases": scored,
         "classes": rows,
     }
     if not held_out:

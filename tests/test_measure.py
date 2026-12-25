@@ -304,8 +304,9 @@ def test_the_report_says_what_it_was_measured_against(tmp_path):
         "established_by": "arithmetic",
         "does_not_cover": ["negative numbers"],
     }
-    assert (report["relative_tolerance"], report["absolute_tolerance"]) == (1e-6, 0.0)
-    assert report["minimum_cases"] == 5
+    rules = report["bound"]["rules"]
+    assert (rules["relative_tolerance"], rules["absolute_tolerance"]) == (1e-6, 0.0)
+    assert (rules["minimum_cases"], rules["class few"]) == (5, ["few.*"])
 
 
 def test_an_unexpected_error_is_not_a_finding(tmp_path, capsys):

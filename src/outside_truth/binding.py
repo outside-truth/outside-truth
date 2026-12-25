@@ -97,12 +97,28 @@ def not_bound(bound: dict[str, dict[str, str]]) -> list[str]:
     return [name for name in plain if not re.search(rf"\b{plain[name]}\b", said)]
 
 
+def rules(declaration: Declaration) -> dict[str, Any]:
+    """What decides which answers count and which are right, whatever the pipeline does."""
+    reader = [declaration.root / word for word in declaration.read]
+    return {
+        "relative_tolerance": declaration.relative_tolerance,
+        "absolute_tolerance": declaration.absolute_tolerance,
+        "minimum_cases": declaration.minimum_cases,
+        "held_out": [*declaration.held_out, declaration.held_out_reason],
+        "reader": [*declaration.read, *(sha256(p) for p in reader if p.is_file())],
+        **{f"class {c.name}": c.match for c in declaration.classes},
+        **{f"truth {f.path}": f.sha256 for f in declaration.files},
+    }
+
+
 def bind(
-    declaration: Declaration, *, strict: bool, also: Iterable[Path] = ()
-) -> dict[str, dict[str, str]]:
-    """What a measurement depends on: file hashes, tool versions, the machine and this tool."""
+    declaration: Declaration, *, strict: bool, pipeline: str = "", also: Iterable[Path] = ()
+) -> dict[str, dict[str, Any]]:
+    """What a measurement depends on: rules, commands, files, versions, machine and this tool."""
     own = Path(running.__file__).parent
     return {
+        "rules": rules(declaration),
+        "steps": {s.name: s.command for s in declaration.pipelines.get(pipeline, [])},
         "files": {
             p.relative_to(declaration.root).as_posix(): sha256(p)
             for p in sorted(_files(declaration, strict) | set(also))
@@ -117,29 +133,29 @@ def bind(
     }
 
 
-def _lines_changed(old: str, new: str) -> str:
-    """The lines that differ between two versions, and not the ones that they share."""
+def _what_changed(old: Any, new: Any) -> str:
+    """The lines or words that differ, and not the shared ones; of a checksum only that it does."""
+    old, new = ("\n".join(x) if isinstance(x, list) else str(x) for x in (old, new))
+    if re.search(r"\b[0-9a-f]{64}$", new):
+        return "changed"
     diff = list(difflib.unified_diff(old.splitlines(), new.splitlines(), n=0, lineterm=""))[2:]
     gone, come = (", ".join(line[1:] for line in diff if line[0] == sign) for sign in "-+")
     return f"was {gone or 'absent'}, now {come or 'absent'}"
 
 
-def changes(held: dict[str, Any], now: dict[str, Any]) -> list[str]:
+def differences(before: dict[str, Any], after: dict[str, Any]) -> list[str]:
     """What differs, one line each."""
     out = []
-    for group in now:
-        before, after = held.get(group, {}), now[group]
-        for name in sorted(before.keys() | after.keys()):
-            old, new = before.get(name), after.get(name)
-            if old == new:
-                continue
-            label = f"{group} {name}"
-            if old is None:
-                out.append(f"{label}: added")
-            elif new is None:
-                out.append(f"{label}: removed")
-            elif group in ("tools", "platform"):
-                out.append(f"{label}: {_lines_changed(old, new)}")
-            else:
-                out.append(f"{label}: changed")
+    for name in sorted(before.keys() | after.keys()):
+        if name not in before:
+            out.append(f"{name}: added")
+        elif after.get(name) is None:
+            out.append(f"{name}: removed")
+        elif before[name] != after[name]:
+            out.append(f"{name}: {_what_changed(before[name], after[name])}")
     return out
+
+
+def changes(held: dict[str, Any], now: dict[str, Any]) -> list[str]:
+    """What differs in each group of what a report is bound to."""
+    return [f"{group} {d}" for group in now for d in differences(held.get(group, {}), now[group])]

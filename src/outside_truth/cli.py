@@ -8,6 +8,7 @@ import sys
 import tempfile
 import traceback
 import urllib.request
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -42,7 +43,7 @@ def describe(row: dict[str, Any], part: str, minimum: int) -> str:
 def print_report(declaration: Declaration, report: dict[str, Any]) -> None:
     print(f"Truth:     {declaration.name}, version {declaration.version}")
     print(f"           established by {declaration.established_by}")
-    print(f"Pipeline:  {report['pipeline']}")
+    print(f"Pipeline:  {report['pipeline']}: {' > '.join(report['bound']['steps'])}")
     print(f"Part:      {report['part']}")
     print()
     width = max(len(row["class"]) for row in report["classes"])
@@ -99,20 +100,54 @@ def fetch(args: argparse.Namespace) -> int:
     return 0
 
 
+def read_report(path: Path, part: str | None = None) -> dict[str, Any]:
+    try:
+        report = json.loads(path.read_text(encoding="utf-8"))
+        if report["format"] != FORMAT:
+            raise ValueError(f"its format is {report['format']}, not {FORMAT}; measure again")
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        raise DeclarationError(f"{path} is not a report that can be used: {error!r}") from None
+    if part and report["part"] != part:
+        raise DeclarationError(f"{path} is about the {report['part']} part, this run is not")
+    return report
+
+
+def sides(old: dict[str, Any], new: dict[str, Any]) -> str:
+    """The cases that changed sides. Of held-out ones the reports hold only counts."""
+    if "wrong" not in new:
+        rows = [
+            {row["class"]: f"{row['errors']} of {row['cases']} wrong" for row in report["classes"]}
+            for report in (old, new)
+        ]
+        return ", ".join(binding.differences(*rows)) or "the same counts"
+    was, now = ({wrong["case"] for wrong in report["wrong"]} for report in (old, new))
+    gone = set(old["cases"]) - set(new["cases"])
+    found = {"became right": was - now - gone, "became wrong": now - was, "stayed wrong": now & was}
+    if gone:
+        found |= {"no longer scored": gone, "of those wrong before": gone & was}
+    return ", ".join(
+        f"{len(cases)} {side}" + (f" ({few(sorted(cases))})" if cases else "")
+        for side, cases in found.items()
+    )
+
+
 def measure(args: argparse.Namespace) -> int:
     declaration = load(args.declaration)
     pipeline, steps = declaration.steps(args.pipeline)
-    bound = binding.bind(declaration, strict=True)
+    path = args.report or Path(pipeline + ".held-out" * args.held_out + ".report.json")
+    part = "held-out" if args.held_out else "open"
+    replaced = read_report(path, part) if os.path.lexists(path) else None
+    earlier = read_report(args.against, part) if args.against else replaced
+    bound = binding.bind(declaration, strict=True, pipeline=pipeline)
     with tempfile.TemporaryDirectory(prefix="outside-truth-") as work:
         expected, inputs = read_truth(declaration, Path(work))
         declaration.split(expected)
         answers = run_pipeline(declaration, steps, inputs, Path(work) / "run")
         inside, packages = binding.imported(declaration.root, Path(work))
-    now = binding.bind(declaration, strict=False, also=inside)
+    now = binding.bind(declaration, strict=False, pipeline=pipeline, also=inside)
     listed = {name: now["files"].get(name) for name in bound["files"]}
     if changed := binding.changes(bound, now | {"files": listed}):
         raise PipelineFailed(f"changed while the pipeline ran: {'; '.join(changed)}")
-    path = args.report or Path(pipeline + ".held-out" * args.held_out + ".report.json")
     report = {
         "format": FORMAT,
         "declaration": Path(os.path.relpath(declaration.path, path.resolve().parent)).as_posix(),
@@ -120,11 +155,37 @@ def measure(args: argparse.Namespace) -> int:
         **score(declaration, expected, answers, args.held_out),
         "bound": (bound := now | {"packages": packages}),
         "not_bound": binding.not_bound(bound),
+        "rules_changed": [],
     }
+    said, other_rules = [], []
+    if replaced:
+        # Carried on, or a second run would wipe the trace.
+        since = binding.differences(replaced["bound"]["rules"], bound["rules"])
+        report["rules_changed"] = replaced["rules_changed"] + since
+        if report["rules_changed"]:
+            history = "; ".join(report["rules_changed"])
+            said.append(f"RULES CHANGED since the first report: {history}")
+    else:
+        said.append(f"No earlier {path} to compare with")
+    if earlier:
+        name, rules = args.against or path, earlier["bound"]["rules"]
+        said.append(f"Against the earlier {name}: {sides(earlier, report)}")
+        if args.against and (other_rules := binding.differences(rules, bound["rules"])):
+            said.append(f"  OTHER RULES than in {name}: {'; '.join(other_rules)}")
+        before = {rule: rules[rule] for rule in ("relative_tolerance", "absolute_tolerance")}
+        by_old = score(replace(declaration, **before), expected, answers, args.held_out)
+        only = sum(
+            old["errors"] - new["errors"]
+            for old, new in zip(by_old["classes"], report["classes"], strict=True)
+        )
+        if only > 0:
+            said.append(f"  Right only because of the new tolerance: {only}")
+        if rest := binding.changes(earlier["bound"], {**bound, "rules": rules}):
+            said.append(f"  Also changed: {few([d.removesuffix(': changed') for d in rest])}")
     path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print_report(declaration, report)
-    print(f"\nReport: {path}")
-    if any(row["errors"] for row in report["classes"]):
+    print("", *said, f"Report: {path}", sep="\n")
+    if other_rules or any(row["errors"] for row in report["classes"]):
         return 1
     if not any(row["measured"] for row in report["classes"]):
         print("No class was measured, so this run says nothing about the error rate.")
@@ -133,17 +194,11 @@ def measure(args: argparse.Namespace) -> int:
 
 
 def check(args: argparse.Namespace) -> int:
-    try:
-        report = json.loads(args.report.read_text(encoding="utf-8"))
-        if report["format"] != FORMAT:
-            raise ValueError(f"its format is {report['format']}, not {FORMAT}; measure again")
-        path, held = args.report.resolve().parent / report["declaration"], report["bound"]
-    except (OSError, ValueError, KeyError, TypeError) as error:
-        raise DeclarationError(f"{args.report} is not a report: {error!r}") from None
-    declaration = load(path)
+    report = read_report(args.report)
+    declaration, held = load(args.report.resolve().parent / report["declaration"]), report["bound"]
     # What was imported is known only from the report.
     also = [declaration.root / name for name in held["files"]]
-    now = binding.bind(declaration, strict=False, also=also)
+    now = binding.bind(declaration, strict=False, pipeline=report["pipeline"], also=also)
     if not (changed := binding.changes(held, now)):
         print("current: nothing the report is bound to has changed; the numbers were not checked")
         if report["not_bound"]:
@@ -191,6 +246,7 @@ def main(argv: list[str] | None = None) -> int:
         if name == "measure":
             command.add_argument("--held-out", action="store_true", help="score the held-out part")
             command.add_argument("--report", type=Path, help="where to write the JSON report")
+            command.add_argument("--against", type=Path, help="an earlier report to compare with")
     args = parser.parse_args(argv)
     try:
         return args.run(args)
