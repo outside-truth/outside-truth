@@ -77,7 +77,8 @@ jobs:
             echo "\$ uv run outside-truth $*"
             said=$(uv run outside-truth "$@" 2>&1) || got=$?
             echo "$said"
-            if [[ $got != "$status" || $said != *"$text"* ]]; then
+            # No digit may stand before the text: "10 of 10 wrong" is not "0 of 10 wrong".
+            if [[ $got != "$status" || ! " $said" =~ [^0-9]"$text" ]]; then
               echo "::error::Expected exit status $status and '$text', got exit status $got from: $*"
               exit 1
             fi
