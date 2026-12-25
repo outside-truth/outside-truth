@@ -71,6 +71,7 @@ jobs:
           fetch ciede2000 "The University of Rochester"
           fetch partial-correlation "NIST"
           fetch census-pums "The US Census Bureau"
+          fetch unit-conversions "NIST"
 
       # This comes before the tests: `measure` leaves the examples' packages in uv's cache, and
       # their tests are skipped without them.
@@ -111,6 +112,9 @@ jobs:
           expect 0 "0 of 20 wrong" measure $census --pipeline sound
           expect 1 "housing standard errors  12 of 12 wrong" measure $census --pipeline planted-scale
           expect 1 "NOT REPORTED" break $census --pipeline planted-no-count-check
+
+          units=examples/unit-conversions/truth.toml
+          expect 1 "foot_of_mercury: the truth is 40636.66, the pipeline gave 40.63" measure $units
 
       # The two tests left out here need several hundred MB of packages. optics.yml runs them.
       - name: Tests, none skipped
