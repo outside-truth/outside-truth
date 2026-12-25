@@ -1,0 +1,192 @@
+# What this example checks, against what, and where that check stops. See README.md beside it.
+# `{python}` is the interpreter that runs outside-truth. The other names in braces are folders and
+# files that a run fills in.
+#
+# One pipeline asks four packages in turn, because a unit is a case only for a package that has it.
+
+[truth]
+name = "conversion factors of NIST Special Publication 811, Appendix B.8"
+source = "https://www.nist.gov/pml/special-publication-811"
+version = "2008 edition, the PDF"
+established_by = "NIST (Ambler Thompson and Barry N. Taylor)"
+does_not_cover = [
+  "how often users are affected: each unit counts once, and most of the listed units are rare",
+  "units that the table does not have, and units that a package does not offer",
+  "the electronvolt and the faraday, whose measured values have changed since 2008",
+  "rows with fewer than seven digits that are not exact, and units made of other units",
+]
+directory = "data"
+# Reads the factors out of the PDF ({cases}), and writes the names to ask each package for ({inputs}).
+read = [
+  "{python}", "read_sp811.py", "{truth}", "{cases}", "{inputs}",
+  "unitpy", "dimtensor", "pint", "astropy",
+]
+
+[[truth.file]]
+path = "nistspecialpublication811e2008.pdf"
+url = "https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication811e2008.pdf"
+sha256 = "788dd8f0bcb0ec06e40c300690266742532a7e760a93be57764b77ed0ef3482f"
+
+[compare]
+# NIST prints a rounded factor with seven digits, so a right value is at most 0.0000005 away for a
+# factor that starts with 1, and less for any other, in relative terms.
+relative_tolerance = 5e-7
+
+[measure]
+minimum_cases = 5
+
+[[class]]
+name = "unitpy: length"
+match = ["unitpy/length/*"]
+
+[[class]]
+name = "unitpy: area and volume"
+match = ["unitpy/area-volume/*"]
+
+[[class]]
+name = "unitpy: mass, force, pressure"
+match = ["unitpy/mass-force-pressure/*"]
+
+[[class]]
+name = "unitpy: energy, power, time"
+match = ["unitpy/energy-power-time/*"]
+
+[[class]]
+name = "unitpy: angle, light, electricity, rest"
+match = ["unitpy/other/*"]
+
+[[class]]
+name = "dimtensor: length"
+match = ["dimtensor/length/*"]
+
+[[class]]
+name = "dimtensor: area and volume"
+match = ["dimtensor/area-volume/*"]
+
+[[class]]
+name = "dimtensor: mass, force, pressure"
+match = ["dimtensor/mass-force-pressure/*"]
+
+[[class]]
+name = "dimtensor: energy, power, time"
+match = ["dimtensor/energy-power-time/*"]
+
+[[class]]
+name = "dimtensor: angle, light, electricity, rest"
+match = ["dimtensor/other/*"]
+
+[[class]]
+name = "pint: length"
+match = ["pint/length/*"]
+
+[[class]]
+name = "pint: area and volume"
+match = ["pint/area-volume/*"]
+
+[[class]]
+name = "pint: mass, force, pressure"
+match = ["pint/mass-force-pressure/*"]
+
+[[class]]
+name = "pint: energy, power, time"
+match = ["pint/energy-power-time/*"]
+
+[[class]]
+name = "pint: angle, light, electricity, rest"
+match = ["pint/other/*"]
+
+[[class]]
+name = "astropy: length"
+match = ["astropy/length/*"]
+
+[[class]]
+name = "astropy: area and volume"
+match = ["astropy/area-volume/*"]
+
+[[class]]
+name = "astropy: mass, force, pressure"
+match = ["astropy/mass-force-pressure/*"]
+
+[[class]]
+name = "astropy: energy, power, time"
+match = ["astropy/energy-power-time/*"]
+
+[[class]]
+name = "astropy: angle, light, electricity, rest"
+match = ["astropy/other/*"]
+
+[bind]
+# The scripts are words of the commands, so they are bound already. These are not.
+files = [
+  "units.csv", "pipeline/versions.py",
+  "names/unitpy.csv", "names/dimtensor.csv", "names/pint.csv", "names/astropy.csv",
+]
+
+[bind.tools]
+python = ["{python}", "--version"]
+# unitpy needs a part of setuptools that newer versions no longer have, and does not install it.
+"unitpy 0.0.19 and what it runs with" = [
+  "uv", "run", "--quiet", "--isolated", "--no-project", "--no-build", "--python", "3.12",
+  "--exclude-newer", "2026-12-25", "--with", "unitpy==0.0.19", "--with", "setuptools<81",
+  "python", "pipeline/versions.py",
+]
+"dimtensor 5.2.0 and what it runs with" = [
+  "uv", "run", "--quiet", "--isolated", "--no-project", "--no-build", "--python", "3.12",
+  "--exclude-newer", "2026-12-25", "--with", "dimtensor==5.2.0",
+  "python", "pipeline/versions.py",
+]
+"pint 0.26.2 and what it runs with" = [
+  "uv", "run", "--quiet", "--isolated", "--no-project", "--no-build", "--python", "3.12",
+  "--exclude-newer", "2026-12-25", "--with", "pint==0.26.2",
+  "python", "pipeline/versions.py",
+]
+"astropy 8.0.3 and what it runs with" = [
+  "uv", "run", "--quiet", "--isolated", "--no-project", "--no-build", "--python", "3.12",
+  "--exclude-newer", "2026-12-25", "--with", "astropy==8.0.3",
+  "python", "pipeline/versions.py",
+]
+
+[[pipeline.four-packages.step]]
+name = "unitpy"
+command = [
+  "uv", "run", "--quiet", "--isolated", "--no-project", "--no-build", "--python", "3.12",
+  "--exclude-newer", "2026-12-25", "--with", "unitpy==0.0.19", "--with", "setuptools<81",
+  "python", "pipeline/ask.py", "unitpy", "{inputs}/unitpy.csv", "{work}/unitpy.json",
+]
+output = "{work}/unitpy.json"
+
+[[pipeline.four-packages.step]]
+name = "dimtensor"
+command = [
+  "uv", "run", "--quiet", "--isolated", "--no-project", "--no-build", "--python", "3.12",
+  "--exclude-newer", "2026-12-25", "--with", "dimtensor==5.2.0",
+  "python", "pipeline/ask.py", "dimtensor", "{inputs}/dimtensor.csv", "{work}/dimtensor.json",
+]
+output = "{work}/dimtensor.json"
+
+[[pipeline.four-packages.step]]
+name = "pint"
+command = [
+  "uv", "run", "--quiet", "--isolated", "--no-project", "--no-build", "--python", "3.12",
+  "--exclude-newer", "2026-12-25", "--with", "pint==0.26.2",
+  "python", "pipeline/ask.py", "pint", "{inputs}/pint.csv", "{work}/pint.json",
+]
+output = "{work}/pint.json"
+
+[[pipeline.four-packages.step]]
+name = "astropy"
+command = [
+  "uv", "run", "--quiet", "--isolated", "--no-project", "--no-build", "--python", "3.12",
+  "--exclude-newer", "2026-12-25", "--with", "astropy==8.0.3",
+  "python", "pipeline/ask.py", "astropy", "{inputs}/astropy.csv", "{work}/astropy.json",
+]
+output = "{work}/astropy.json"
+
+[[pipeline.four-packages.step]]
+name = "collect"
+command = [
+  "{python}", "pipeline/collect.py",
+  "{work}/unitpy.json", "{work}/dimtensor.json", "{work}/pint.json", "{work}/astropy.json",
+  "{results}",
+]
+output = "{results}"

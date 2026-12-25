@@ -1,0 +1,61 @@
+name: optics
+
+# The example on lens aberrations downloads several hundred MB, too much for every push.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 4 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  UV_PYTHON_PREFERENCE: only-managed
+
+jobs:
+  optics:
+    # In a private repository each run costs money, so the schedule waits until this one is public.
+    if: github.event_name != 'schedule' || github.event.repository.visibility == 'public'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.9"
+          require-checksums: true
+          python-version: "3.14"
+          enable-cache: false
+
+      - name: Install
+        run: uv sync --locked
+
+      - name: The release with the bug, then the one with the fix
+        run: |
+          truth=examples/lens-aberrations/truth.toml
+          status=0
+          uv run outside-truth measure $truth --pipeline optiland-0-6-1 || status=$?
+          if [[ $status != 1 ]]; then
+            echo "::error::Expected exit status 1 for the release with the bug, got $status."
+            exit 1
+          fi
+          uv run outside-truth measure $truth --pipeline optiland-0-6-3
+
+      # These compare the errors in every class.
+      - name: The example's tests, none skipped
+        run: |
+          uv run pytest examples/lens-aberrations | tee "$RUNNER_TEMP/pytest.txt"
+          if grep -E '[0-9]+ skipped' "$RUNNER_TEMP/pytest.txt"; then
+            echo "::error::Some tests were skipped."
+            exit 1
+          fi
