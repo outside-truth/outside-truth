@@ -3,15 +3,19 @@
 import difflib
 import os.path
 import platform
+import re
 import subprocess
 import sys
 import tempfile
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
 from . import running
 from .declaration import Declaration, DeclarationError
 from .running import fill, fresh, sha256
+
+INSTALLED = re.compile("(.*/(?:site|dist)-packages/)(.*)")
 
 
 def _files(declaration: Declaration, strict: bool) -> set[Path]:
@@ -54,13 +58,28 @@ def _version(name: str, command: list[str], root: Path, strict: bool) -> str:
     return f"unknown: {reason}"
 
 
-def bind(declaration: Declaration, *, strict: bool) -> dict[str, dict[str, str]]:
+def imported(root: Path, work: Path) -> set[Path]:
+    """The Python files in the declaration's folder that a run imported, from their compiled copies.
+
+    Python left each copy at its source's own path, under one of the run's `bytecode` folders.
+    """
+    inside = set()
+    for copy in work.glob("*bytecode/**/*.pyc"):
+        source = Path("/", *copy.relative_to(work).parts[1:-1], copy.name.split(".")[0] + ".py")
+        if source.is_relative_to(root) and not INSTALLED.match(str(source)):
+            inside.add(source)
+    return inside
+
+
+def bind(
+    declaration: Declaration, *, strict: bool, also: Iterable[Path] = ()
+) -> dict[str, dict[str, str]]:
     """What a measurement depends on: file hashes, tool versions, the machine and this tool."""
     own = Path(running.__file__).parent
     return {
         "files": {
             p.relative_to(declaration.root).as_posix(): sha256(p)
-            for p in sorted(_files(declaration, strict))
+            for p in sorted(_files(declaration, strict) | set(also))
             if p.is_file()
         },
         "tools": {

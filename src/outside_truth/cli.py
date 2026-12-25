@@ -103,15 +103,18 @@ def measure(args: argparse.Namespace) -> int:
         expected, inputs = read_truth(declaration, Path(work))
         declaration.split(expected)
         answers = run_pipeline(declaration, steps, inputs, Path(work) / "run")
-    if binding.bind(declaration, strict=False) != bound:
-        raise PipelineFailed("a bound file or tool changed while the pipeline ran")
+        imported = binding.imported(declaration.root, Path(work))
+    now = binding.bind(declaration, strict=False, also=imported)
+    listed = {name: now["files"].get(name) for name in bound["files"]}
+    if changed := binding.changes(bound, now | {"files": listed}):
+        raise PipelineFailed(f"changed while the pipeline ran: {'; '.join(changed)}")
     path = args.report or Path(pipeline + ".held-out" * args.held_out + ".report.json")
     report = {
         "format": FORMAT,
         "declaration": Path(os.path.relpath(declaration.path, path.resolve().parent)).as_posix(),
         "pipeline": pipeline,
         **score(declaration, expected, answers, args.held_out),
-        "bound": bound,
+        "bound": now,
     }
     path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print_report(declaration, report)
@@ -132,7 +135,11 @@ def check(args: argparse.Namespace) -> int:
         path, held = args.report.resolve().parent / report["declaration"], report["bound"]
     except (OSError, ValueError, KeyError, TypeError) as error:
         raise DeclarationError(f"{args.report} is not a report: {error!r}") from None
-    if not (changed := binding.changes(held, binding.bind(load(path), strict=False))):
+    declaration = load(path)
+    # What was imported is known only from the report.
+    also = [declaration.root / name for name in held["files"]]
+    now = binding.bind(declaration, strict=False, also=also)
+    if not (changed := binding.changes(held, now)):
         print("current: nothing the report is bound to has changed")
         return 0
     print("stale: this report does not hold for what is here now")

@@ -215,6 +215,8 @@ def test_only_a_word_that_is_a_files_path_in_the_folder_is_bound(tmp_path, capsy
     status, report = measure(declaration)
     assert status == 0
     files = {"data/doubles.json", "double.py", "helper.py", "read.py", "truth.toml"}
+    # Python imports the `__main__.py` of a folder, so that one is bound as an import.
+    files |= {"cp/__main__.py"} if '"cp"' in command else set()
     assert set(report["bound"]["files"]) == files | ({"copy.py"} if bound else set())
     # An omission can be seen without opening the report.
     out = capsys.readouterr().out
