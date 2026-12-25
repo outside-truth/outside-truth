@@ -93,7 +93,7 @@ fixed; smaller findings remain open. No independent person has reviewed any of i
   [examples/nist-strd](examples/nist-strd/truth.toml).
 
 The first three download 30 to 105 MB of packages each, the lens example 230 to 320 MB. All outputs here are real, from
-an Apple M4 Pro with macOS 27.3 and Python 3.14.7. `…` marks lines left out. There are [two full
+an Apple M4 Pro with macOS 27.3 and Python 3.14.7. `…` marks lines left out. See [two full
 reports](docs/run-records/README.md).
 
 ## What it does
@@ -118,7 +118,7 @@ Declaration: examples/ciede2000/truth.toml
 
 ### A step cut short
 
-`break` cuts each step's output but the last in half, in turn, and lets the later steps go on. `planted-no-end-check` is
+`break` cuts each step's output but the last in half and lets the later steps go on. `planted-no-end-check` is
 **wrong on purpose**: its second step does not check for a whole table.
 
 ```bash
@@ -183,7 +183,7 @@ To help, see [CONTRIBUTING.md](CONTRIBUTING.md).
 - **Small examples only.** Nobody outside the project has used the tool.
 - **The reader is trusted.** Check a few of the answers that it reads yourself.
 - **Nothing is enforced.** A pipeline or an agent can read the truth's files, the held-out part included.
-- **The interval assumes too much**: that cases are independent draws. Here many share one dataset.
+- **The interval assumes too much**: that cases are independent draws. Here many share a dataset.
 - **"Current" covers only what is bound.** A library that no version command names, a data file or a setting can
   change unseen. The tool names such Python libraries. The platform is bound, so a Mac's report reads "stale" on Linux.
 - **`break` only cuts a finished output in half.** An output that no later step reads comes out as "NOT REPORTED".
