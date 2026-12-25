@@ -1,0 +1,112 @@
+# What this example checks, against what, and where that check stops.
+# `{python}` is the interpreter that runs outside-truth. The other names in braces are folders and
+# files that a run fills in.
+
+[truth]
+name = "CIEDE2000 test pairs of Sharma, Wu and Dalal (2005)"
+source = "https://hajim.rochester.edu/ece/sites/gsharma/ciede2000/"
+version = "file dated 2006-01-22"
+established_by = "Gaurav Sharma (University of Rochester), Wencheng Wu and Edul N. Dalal (Xerox)"
+does_not_cover = [
+  "the conversion from RGB to Lab: the pairs are given in Lab, so the pipeline replaces that function",
+  "how often ordinary colours come out wrong: most of the pairs were chosen to expose mistakes",
+  "which terminal colour blessed picks in the end, and its other distance formulas",
+]
+directory = "data"
+# Splits the file into the published differences ({cases}) and the bare colours ({inputs}).
+read = ["{python}", "read_pairs.py", "{truth}", "{cases}", "{inputs}"]
+
+[[truth.file]]
+path = "ciede2000testdata.txt"
+url = "https://hajim.rochester.edu/ece/sites/gsharma/ciede2000/dataNprograms/ciede2000testdata.txt"
+sha256 = "44aebb39107128328add54fbef5ac8ee89909e50508f448a1580adea2058a4b8"
+
+[held_out]
+match = ["pair-2[5-9]", "pair-3[0-4]"]
+reason = "They come from an older source than the other 24. Both versions' results on all 34 pairs were known before this file was written."
+
+[compare]
+# The differences are printed to four decimals, so a right answer is at most half of the last decimal
+# away. The authors ask for this: "even discrepancies in the fourth place should not be ignored".
+relative_tolerance = 0
+absolute_tolerance = 0.00005
+
+[measure]
+minimum_cases = 5
+
+# The paper says what most of the pairs are for, in the numbered remarks beside its Table 1. The
+# classes follow those remarks.
+
+# Remarks 1 and 2: pairs 1-3 and 4-6 test that the differences in chroma and hue keep their signs.
+[[class]]
+name = "signed chroma and hue differences"
+match = ["pair-0[1-6]"]
+
+# Remark 3: the arctangent that gives the hue, and the mean of two hues.
+[[class]]
+name = "hue angle and mean hue"
+match = ["pair-0[7-9]", "pair-1[0-6]"]
+
+# Remark 5.
+[[class]]
+name = "large colour differences"
+match = ["pair-1[7-9]", "pair-20"]
+
+# The remarks do not mention these four.
+[[class]]
+name = "pairs 21-24, purpose not stated"
+match = ["pair-2[1-4]"]
+
+# Remark 6: data published in the CIE's technical report and by Luo, Cui and Rigg, both in 2001.
+[[class]]
+name = "examples published in 2001"
+match = ["pair-2[5-9]", "pair-3[0-4]"]
+
+[bind]
+# The scripts are words of the commands, so they are bound without being listed.
+files = ["installed.py"]
+
+# `--quiet` matters: without it uv prints how long the installation took, and that differs each time.
+[bind.tools]
+python = ["{python}", "--version"]
+uv = ["uv", "--version"]
+blessed-1-52-0 = [
+  "uv", "run", "--quiet", "--no-project", "--isolated", "--python", "{python}",
+  "--with", "blessed==1.52.0", "--with", "jinxed==2.1.1", "--with", "wcwidth==0.9.6",
+  "python", "installed.py",
+]
+blessed-1-53-0 = [
+  "uv", "run", "--quiet", "--no-project", "--isolated", "--python", "{python}",
+  "--with", "blessed==1.53.0", "--with", "jinxed==2.1.1", "--with", "wcwidth==0.9.6",
+  "python", "installed.py",
+]
+
+# The last release before the fix.
+[[pipeline.blessed-1-52-0.step]]
+name = "squared differences"
+command = [
+  "uv", "run", "--quiet", "--no-project", "--isolated", "--python", "{python}",
+  "--with", "blessed==1.52.0", "--with", "jinxed==2.1.1", "--with", "wcwidth==0.9.6",
+  "python", "pipeline/squared_differences.py", "{inputs}/pairs.csv", "{work}/squared.csv",
+]
+output = "{work}/squared.csv"
+
+[[pipeline.blessed-1-52-0.step]]
+name = "differences"
+command = ["{python}", "pipeline/differences.py", "{work}/squared.csv", "{results}"]
+output = "{results}"
+
+# The release with the fix.
+[[pipeline.blessed-1-53-0.step]]
+name = "squared differences"
+command = [
+  "uv", "run", "--quiet", "--no-project", "--isolated", "--python", "{python}",
+  "--with", "blessed==1.53.0", "--with", "jinxed==2.1.1", "--with", "wcwidth==0.9.6",
+  "python", "pipeline/squared_differences.py", "{inputs}/pairs.csv", "{work}/squared.csv",
+]
+output = "{work}/squared.csv"
+
+[[pipeline.blessed-1-53-0.step]]
+name = "differences"
+command = ["{python}", "pipeline/differences.py", "{work}/squared.csv", "{results}"]
+output = "{results}"
