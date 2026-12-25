@@ -2,7 +2,9 @@ name: checks
 
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -27,7 +29,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-26]
+        # In a private repository a macOS minute costs ten times as much as an Ubuntu one, so pull
+        # requests there run on Ubuntu only. In a public one they run on both.
+        os: ${{ fromJSON(github.event_name == 'pull_request' && github.event.repository.visibility != 'public' && '["ubuntu-24.04"]' || '["ubuntu-24.04", "macos-26"]') }}
         python: ["3.11", "3.14"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -66,9 +70,10 @@ jobs:
           fetch nist-strd "NIST"
           fetch ciede2000 "The University of Rochester"
           fetch partial-correlation "NIST"
+          fetch census-pums "The US Census Bureau"
 
-      # This comes before the tests: `measure` leaves the packages of the last two examples in uv's
-      # cache, and their tests are skipped without them.
+      # This comes before the tests: `measure` leaves the examples' packages in uv's cache, and
+      # their tests are skipped without them.
       - name: The examples' demonstrations
         run: |
           expect() {
@@ -77,7 +82,8 @@ jobs:
             echo "\$ uv run outside-truth $*"
             said=$(uv run outside-truth "$@" 2>&1) || got=$?
             echo "$said"
-            if [[ $got != "$status" || $said != *"$text"* ]]; then
+            # No digit may stand before the text: "10 of 10 wrong" is not "0 of 10 wrong".
+            if [[ $got != "$status" || ! " $said" =~ [^0-9]"$text" ]]; then
               echo "::error::Expected exit status $status and '$text', got exit status $got from: $*"
               exit 1
             fi
@@ -101,9 +107,18 @@ jobs:
           expect 1 "people and dollars  6 of 6 wrong" measure $correlation --pipeline pingouin-0-6-0
           expect 0 "people and dollars  0 of 6 wrong" measure $correlation --pipeline pingouin-0-6-1
 
+          census=examples/census-pums/truth.toml
+          expect 0 "0 of 20 wrong" measure $census --pipeline sound
+          expect 1 "housing standard errors  12 of 12 wrong" measure $census --pipeline planted-scale
+          expect 1 "NOT REPORTED" break $census --pipeline planted-no-count-check
+
+      # The two tests left out here need several hundred MB of packages. optics.yml runs them.
       - name: Tests, none skipped
         run: |
-          uv run pytest | tee "$RUNNER_TEMP/pytest.txt"
+          optics=examples/lens-aberrations/test_lens_aberrations.py
+          uv run pytest \
+            --deselect $optics::test_release_0_6_1_is_wrong_in_colour_only \
+            --deselect $optics::test_release_0_6_3_agrees_everywhere | tee "$RUNNER_TEMP/pytest.txt"
           if grep -E '[0-9]+ skipped' "$RUNNER_TEMP/pytest.txt"; then
             echo "::error::Some tests were skipped."
             exit 1
