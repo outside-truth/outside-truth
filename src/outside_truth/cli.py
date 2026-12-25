@@ -120,9 +120,9 @@ def read_report(path: Path, part: str | None = None) -> dict[str, Any]:
     try:
         report = json.loads(path.read_text(encoding="utf-8"))
         if report["format"] != FORMAT:
-            raise ValueError(f"its format is {report['format']}, not {FORMAT}; measure again")
+            raise ValueError(f"its format is {report['format']}, not {FORMAT}")
     except (OSError, ValueError, KeyError, TypeError) as error:
-        raise DeclarationError(f"{path} is not a report that can be used: {error!r}") from None
+        raise DeclarationError(f"{path} is no usable report, move it away: {error!r}") from None
     if part and report["part"] != part:
         raise DeclarationError(f"{path} is about the {report['part']} part, this run is not")
     return report

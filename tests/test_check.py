@@ -165,7 +165,7 @@ def test_a_report_in_the_old_format_is_refused(measured, capsys):
     _, report = measured
     report.write_text(json.dumps(json.loads(report.read_text()) | {"format": 1}))
     assert main(["check", str(report)]) == 2
-    assert "its format is 1, not 2; measure again" in capsys.readouterr().err
+    assert "its format is 1, not 2" in capsys.readouterr().err
 
 
 def test_a_report_that_names_an_absolute_path_is_refused(measured, capsys):

@@ -45,8 +45,9 @@ pipelines, name the other one's report:
 
     outside-truth measure truth.toml --pipeline NEW --against OLD.report.json
 
-Never delete or edit a report to get rid of such a line. Commit the reports. This, in an automatic check, compares
-with the main branch's report, and exits with status 1 if the rules differ or a case is wrong:
+Never delete or edit a report to get rid of such a line. Commit the reports, unless the truth's terms forbid it: a
+report of the open part repeats the true value of every wrong case. In an automatic check, these lines compare with
+the main branch's report, and exit with status 1 if the rules differ or a case is wrong:
 
     git show origin/main:main.report.json > base.json
     outside-truth measure truth.toml --against base.json

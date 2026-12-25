@@ -123,7 +123,7 @@ def test_base_units_leave_the_answers_exactly_as_they_are(reader):
 
 
 def measured(tmp_path, *args):
-    path = tmp_path / "r.report.json"
+    path = tmp_path / f"{len(args)}.report.json"  # One for each part
     status = main(["measure", str(TRUTH), "--report", str(path), *args])
     report = json.loads(path.read_text())
     errors = {row["class"]: (row["errors"], row["cases"]) for row in report["classes"]}

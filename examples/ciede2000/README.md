@@ -76,7 +76,7 @@ uv run outside-truth measure examples/ciede2000/truth.toml --pipeline blessed-1-
 ## The release with the fix
 
 ```bash
-uv run outside-truth measure examples/ciede2000/truth.toml --pipeline blessed-1-53-0 | head -n 12
+uv run outside-truth measure examples/ciede2000/truth.toml --pipeline blessed-1-53-0 | head -n 11
 ```
 
 ```
@@ -91,7 +91,6 @@ Right if:  within 5e-05 of the truth
   large colour differences           0 of 4 wrong; no rate, the minimum is 5 cases
   pairs 21-24, purpose not stated    0 of 4 wrong; no rate, the minimum is 5 cases
   examples published in 2001         no cases, 10 more held out; no rate, the minimum is 5 cases
-
 ```
 
 ```bash
