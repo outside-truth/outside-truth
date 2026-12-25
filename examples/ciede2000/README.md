@@ -58,7 +58,7 @@ Right if:  within 5e-05 of the truth
   hue angle and mean hue             10 of 10 wrong (100%), 95% interval 69% to 100%
   large colour differences           4 of 4 wrong; no rate, the minimum is 5 cases
   pairs 21-24, purpose not stated    4 of 4 wrong; no rate, the minimum is 5 cases
-  examples published in 2001         no cases, 10 more held out; no rate, the minimum is 5 cases
+  examples published in 2001         no cases; no rate, the minimum is 5 cases; 10 more held out
 
 Wrong: pair-01: the truth is 2.0425, the pipeline gave 1.1946403528216414
 Wrong: pair-02: the truth is 2.8615, the pipeline gave 1.6995400644369525
@@ -90,7 +90,7 @@ Right if:  within 5e-05 of the truth
   hue angle and mean hue             0 of 10 wrong (0%), 95% interval 0% to 31%
   large colour differences           0 of 4 wrong; no rate, the minimum is 5 cases
   pairs 21-24, purpose not stated    0 of 4 wrong; no rate, the minimum is 5 cases
-  examples published in 2001         no cases, 10 more held out; no rate, the minimum is 5 cases
+  examples published in 2001         no cases; no rate, the minimum is 5 cases; 10 more held out
 ```
 
 ```bash
