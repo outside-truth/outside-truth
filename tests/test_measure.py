@@ -359,3 +359,22 @@ def test_a_version_command_runs_the_code_that_is_there_now(cached, capsys):
     edit_unseen(helper, "FACTOR = 3\n")
     assert main(["check", str(declaration.parent / "out.report.json")]) == 1
     assert "tools python: was 2, now 3" in capsys.readouterr().out
+
+
+def test_a_step_runs_a_module_that_an_earlier_step_rewrote_unseen(tmp_path):
+    """The first step makes a module, imports it and makes it anew, as long and as old as before."""
+    declaration = write_project(tmp_path / "p")
+    root = declaration.parent
+    with (root / "copy.py").open("a") as f:
+        f.write(
+            "import importlib, os\nmodule = Path('made.py')\n"
+            "for factor in (3, 2):\n"
+            "    module.write_text(f'FACTOR = {factor}\\n')\n"
+            "    os.utime(module, (1, 1))\n"
+            "    factor == 3 and importlib.import_module('made')\n"
+        )
+    script = root / "double.py"
+    script.write_text(script.read_text().replace("2 * float(v)", "FACTOR * float(v)"))
+    script.write_text("from made import FACTOR\n" + script.read_text())
+    status, report = measure(declaration)
+    assert (status, rows(report)["many"]["errors"]) == (0, 0)
