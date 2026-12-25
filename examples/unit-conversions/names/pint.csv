@@ -106,6 +106,7 @@ arcminute,arcminute,
 arcsecond,arcsecond,
 degree,degree,
 gon,grade,
+mil_angle,,"it has this unit as `mil`, with NIST's factor; not asked here"
 revolution,revolution,
 knot,knot,
 mile_per_hour,mile_per_hour,

@@ -17,12 +17,11 @@ unchecked.
 
 ## The last run
 
-On 25 December 2026, at commit 4525f8d, [GitHub's machines](https://github.com/outside-truth/outside-truth/actions/runs/51726971986)
-ran 204 tests and five of the examples on Ubuntu 24.04 (x86_64) and macOS 26 (Apple silicon), each with Python 3.11 and
+On 25 December 2026, at commit 84e4dcc, [GitHub's machines](https://github.com/outside-truth/outside-truth/actions/runs/51735948991)
+ran 262 tests and five of the examples on Ubuntu 24.04 (x86_64) and macOS 26 (Apple silicon), each with Python 3.11 and
 3.14. All passed, and none was skipped. Two tests of the lens example, which need several hundred megabytes of packages,
-were left out by name. They passed in [a run of their own](https://github.com/outside-truth/outside-truth/actions/runs/51726973734) on Ubuntu with Python 3.14. On macOS the two
-releases of Optiland have run only outside that workflow, started by coding agents. The tool has
-changed since: the comparison of reports, and the binding of imported files, have been tested on one Mac so far.
+were left out by name. They passed in [a run of their own](https://github.com/outside-truth/outside-truth/actions/runs/51735950033)
+on Ubuntu. On macOS the two releases of Optiland have run only outside that workflow, started by coding agents.
 
 ## The tool
 

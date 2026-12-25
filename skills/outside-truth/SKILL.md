@@ -59,7 +59,7 @@ let the researcher decide.
 
 - Give errors out of cases, never a bare percentage. Say how little a few cases show: 0 wrong of 6
   still allows an error rate of up to 46% (exact 95% interval).
-- List every class with too few cases as "not measured". Do not lend it a neighbour's rate.
+- List every class with too few cases as "no rate", with its count of errors. Do not lend it a neighbour's rate.
 - Say what the truth does not cover, and that a good score on it is not proof for other data.
 - After any change to the code, its inputs or its libraries, measure again, or say that the numbers are out of date.
 
