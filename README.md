@@ -61,7 +61,7 @@ dependencies. The examples:
   rewrote in people and dollars, version 0.6.0 gets 6 of 6 partial correlations wrong, 3 of them with the wrong
   sign. Version 0.6.1 gets all 6 right. The expected values are derived from NIST's certified ones; NIST does not
   print them. The input is numerically hard, and we chose it after seeing results. It says nothing about how often
-  real analyses are affected. The first run downloads about 70 MB into uv's cache.
+  real analyses are affected. The first run downloads about 70 MB.
 - **Planted faults**, wrong on purpose: a small statistics pipeline against three of NIST's
   [Statistical Reference Datasets](https://www.itl.nist.gov/div898/strd/), whose answers NIST certified, in
   [examples/nist-strd](examples/nist-strd/truth.toml). The rest of this page uses it.
@@ -91,13 +91,13 @@ Wrong: numacc4.sd: the truth is 0.1, the pipeline gave 0.0
 
 This fault is **planted**. `planted-variance` computes the standard deviation with the one-pass textbook formula,
 which loses its precision when the mean is much larger than the spread. On its own that formula fails loudly here:
-it gives a negative variance, and the square root stops the program. The planted version adds `max(…, 0)`, which
+a negative variance stops the program. The planted version adds `max(…, 0)`, which
 looks sensible and turns the failure into a [quiet 0](examples/nist-strd/pipeline/planted_faults.py).
 [Easy tests](examples/nist-strd/test_easy_numbers.py), written by hand to be easy, pass all the same. They say
 nothing about the tests a coding agent writes.
 
 The sound version, `--pipeline sound`, gets 0 of 6 wrong. That is weak evidence: the interval still allows an error
-rate of up to 46%. One of the six is a weak case besides: NumAcc4's mean of 10000000.2 may be off by about 10.
+rate of up to 46%. One of the six is a weak case: NumAcc4's mean of 10000000.2 may be off by about 10.
 
 ### "Not measured", when there are too few cases
 
@@ -144,12 +144,12 @@ Pipeline:  planted-no-end-check, each step's output but the last cut to half in 
   summarise: not cut, because no step reads its output afterwards
 ```
 
-The sound version is "reported as a failure". Only a later step that exits with a status other than 0 earns that; the
+The sound version is "reported as a failure". Only a later step that exits with a nonzero status earns that; the
 tool shows its message, and does not know why it failed. If nothing could be cut, there is no verdict.
 
 ## Your own pipeline
 
-Start from [examples/nist-strd/truth.toml](examples/nist-strd/truth.toml), which is commented. You need:
+Start from the commented [examples/nist-strd/truth.toml](examples/nist-strd/truth.toml). You need:
 
 1. the truth's files, each with its URL and sha256;
 2. a small reader that splits them into expected answers (a JSON object, case name to value) and bare inputs;
@@ -168,8 +168,7 @@ Exit status: 0, nothing wrong was found; 1, an error, a stale report or an unrep
 not tell, for example because the pipeline failed or no class was measured.
 
 A [draft skill](skills/outside-truth/SKILL.md) steers a coding agent to look for an outside truth before it writes
-tests. Its core needs no tool; [a second part](skills/outside-truth/references/with-the-tool.md) is for agents that
-have this one. It has not been evaluated.
+tests. Its core needs no tool; [a second part](skills/outside-truth/references/with-the-tool.md) is for this one. It has not been evaluated.
 
 ## Related tools
 
@@ -200,12 +199,12 @@ date. Outside Truth joins small versions of these ideas around one declared trut
 - **Comparison is simple**: numbers within a tolerance, or exact equality. No sets, sequences, matching of events, or
   "no call" answers. A missing answer counts as wrong, and a truth with a null value is refused.
 - **No timeout.** A step that hangs, hangs the run.
-- **Tested on macOS (Apple silicon) and on Ubuntu 24.04 (x86_64, under WSL2), with Python 3.11 and 3.14.** Windows
-  has not been tried.
+- **Tested on macOS (Apple silicon) and on Ubuntu 24.04 (x86_64, under WSL2), with Python 3.11 and 3.14:** the tool
+  and the planted example. The two examples on real bugs have run on macOS only so far. Windows has not been tried.
 
 ## Development
 
-[CONTRIBUTING.md](CONTRIBUTING.md) has the commands for the tests, and says what helps most.
+[CONTRIBUTING.md](CONTRIBUTING.md) has the test commands, and says what helps most.
 
 ## Data and licence
 
