@@ -1,6 +1,6 @@
 # Outside Truth
 
-**An early prototype (0.0.1).** The name is provisional and the declaration format will change.
+**An early prototype (0.0.1).** The declaration format will change.
 
 When the same person or coding agent writes both a pipeline and its tests, passing tests show that
 the two agree. They do not show that the result is right. Many fields have something better:
@@ -222,7 +222,9 @@ report is bound to.
 
 **Treat a declaration like a Makefile.** `measure` and `break` run the commands it names, and `check`
 runs its version commands under `[bind.tools]`. Read one you did not write before you use it. `fetch`
-runs none of them, writes only inside the declaration's folder, and never replaces a file that is there.
+runs none of them and never replaces a file that is there. It writes only inside the declaration's
+folder, where every folder and file name on the way must be plain: ASCII letters, digits, `_`, `.`, `-`,
+`+` and spaces, starting with a letter, a digit or `_`, and not ending in a dot or a space.
 
 Exit status: 0, nothing wrong was found; 1, an error, a stale report or a cut that no step reported was
 found; 2, the tool could not tell, which includes a pipeline that failed and a run that measured no class.
