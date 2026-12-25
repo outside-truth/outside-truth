@@ -137,6 +137,65 @@ def test_a_path_that_leaves_the_folder_is_refused(tmp_path, served, capsys, old,
     assert not list(tmp_path.glob("*.part"))
 
 
+@pytest.mark.parametrize(
+    ("directory", "path"),
+    [
+        (".", ".git/commondir"),
+        (".", ".GIT/x"),
+        (".", "git~1/x"),
+        (".git", "x"),
+        (".", "data./x"),
+        (".", "data /x"),
+        (".", "d\u200cata/x"),
+        (".", "."),
+    ],
+)
+def test_a_place_that_is_not_made_of_plain_names_is_refused(
+    tmp_path, served, capsys, directory, path
+):
+    declaration = write_project(tmp_path / "p")
+    text = declaration.read_text().replace('directory = "data"', f'directory = "{directory}"')
+    declaration.write_text(text.replace('path = "doubles.json"', f'path = "{path}"'))
+    served["body"] = (declaration.parent / "data" / "doubles.json").read_bytes()
+    before = sorted(declaration.parent.rglob("*"))
+    assert cli.main(["fetch", str(declaration)]) == 2
+    err = capsys.readouterr().err
+    assert path in err and "must start with an ASCII letter" in err
+    assert sorted(declaration.parent.rglob("*")) == before
+
+
+def test_a_plain_place_in_a_new_folder_is_written(tmp_path, served):
+    declaration = write_project(tmp_path / "p")
+    text = declaration.read_text()
+    declaration.write_text(text.replace('path = "doubles.json"', 'path = "a b/_1/c++-x_y.v2.dat"'))
+    served["body"] = (declaration.parent / "data" / "doubles.json").read_bytes()
+    assert cli.main(["fetch", str(declaration)]) == 0
+    written = declaration.parent / "data" / "a b" / "_1" / "c++-x_y.v2.dat"
+    assert written.read_bytes() == served["body"]
+
+
+def test_a_dot_folder_on_the_way_is_not_created(tmp_path, served):
+    declaration = write_project(tmp_path / "p")
+    text = declaration.read_text()
+    declaration.write_text(text.replace('path = "doubles.json"', 'path = ".git/../new.json"'))
+    served["body"] = (declaration.parent / "data" / "doubles.json").read_bytes()
+    cli.main(["fetch", str(declaration)])
+    assert not (declaration.parent / "data" / ".git").exists()
+
+
+def test_a_shipped_link_to_the_git_folder_is_not_written_through(tmp_path, served, capsys):
+    declaration = write_project(tmp_path / "p")
+    (declaration.parent / ".git").mkdir()
+    (declaration.parent / "data" / "more").symlink_to("../.git")
+    text = declaration.read_text()
+    declaration.write_text(text.replace('path = "doubles.json"', 'path = "more/commondir"'))
+    served["body"] = (declaration.parent / "data" / "doubles.json").read_bytes()
+    assert cli.main(["fetch", str(declaration)]) == 2
+    err = capsys.readouterr().err
+    assert "more/commondir" in err and "must start with an ASCII letter" in err
+    assert list((declaration.parent / ".git").iterdir()) == []
+
+
 def test_a_link_that_leaves_the_folder_is_not_written_through(tmp_path, served, capsys):
     declaration = write_project(tmp_path / "p")
     data = declaration.parent / "data"

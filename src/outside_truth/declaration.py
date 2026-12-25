@@ -90,6 +90,7 @@ def matches(case: str, patterns: list[str]) -> bool:
 
 
 _NEEDED = object()
+RESULTS = "results.json"  # what `{results}` stands for, in the work folder
 
 
 def _take(table: dict, where: str, **wanted: Any) -> dict[str, Any]:
@@ -122,6 +123,15 @@ def _placeholders(texts: list[str], allowed: set[str], where: str) -> None:
     for name in re.findall(r"\{(\w+)\}", " ".join(texts)):
         if name not in allowed:
             raise DeclarationError(f"{where}: {{{name}}} is not one of {sorted(allowed)}")
+
+
+def plain_place(path: str, place: str) -> None:
+    """Refuse to write at `place` unless its parts are plain names: no `..`, no `.git`."""
+    for part in place.split(os.sep):
+        if not re.fullmatch(r"[A-Za-z0-9_]([A-Za-z0-9._+ -]*[A-Za-z0-9_+-])?", part):
+            where = f"{path} leads to {place!r} from the declaration's folder"
+            rule = "each part must start with an ASCII letter, digit or _, hold only those, . - +"
+            raise DeclarationError(f"{where}; {rule} or spaces, and not end in a dot or a space")
 
 
 def load(path: Path) -> Declaration:
@@ -168,9 +178,7 @@ def load(path: Path) -> Declaration:
     for f in files:
         if not re.fullmatch(r"[0-9a-f]{64}", f.sha256):
             raise DeclarationError(f"[[truth.file]] {f.path}: sha256 must be 64 hex digits")
-        place = os.path.normpath(os.path.join(truth["directory"], f.path))
-        if os.path.isabs(place) or place.split(os.sep)[0] == os.pardir:
-            raise DeclarationError(f"[[truth.file]] {f.path} is outside the declaration's folder")
+        plain_place(f.path, os.path.normpath(os.path.join(truth["directory"], f.path)))
     compare = _take(
         top["compare"],
         "[compare]",
@@ -209,6 +217,10 @@ def load(path: Path) -> Declaration:
                 raise DeclarationError(f"{at}: output must be under {{work}}/ or be {{results}}")
         if not steps or steps[-1].output != "{results}":
             raise DeclarationError(f"{where}: the last step's output must be {{results}}")
+        # The second of two could write nothing and pass on the first one's file.
+        outputs = {Path(s.output.replace("{results}", "{work}/" + RESULTS).lower()) for s in steps}
+        if len(outputs) < len(steps):
+            raise DeclarationError(f"{where}: two steps have the same output")
         pipelines[name] = steps
     if not pipelines:
         raise DeclarationError("[pipeline]: at least one is needed")

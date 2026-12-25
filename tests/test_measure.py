@@ -228,6 +228,16 @@ def test_an_output_that_an_earlier_run_may_have_left_is_refused(tmp_path, capsys
     assert "copy" in err and "must be under {work}/" in err
 
 
+@pytest.mark.parametrize("output", ["{results}", "{work}/results.json", "{work}//Results.json"])
+def test_two_steps_with_one_output_are_refused(tmp_path, capsys, output):
+    """The second could write nothing and pass on the first one's file."""
+    declaration = write_project(tmp_path / "p")
+    text = declaration.read_text()
+    declaration.write_text(text.replace("{work}/numbers.txt", output))
+    assert measure(declaration) == (2, None)
+    assert "two steps have the same output" in capsys.readouterr().err
+
+
 def test_an_empty_held_out_table_is_refused(tmp_path, capsys):
     assert measure(write_project(tmp_path / "p", extra="\n[held_out]\n")) == (2, None)
     assert "[held_out]: match is missing" in capsys.readouterr().err

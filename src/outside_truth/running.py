@@ -8,7 +8,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from .declaration import Declaration, Step
+from .declaration import RESULTS, Declaration, Step
 
 
 class TruthError(Exception):
@@ -89,7 +89,7 @@ def run_pipeline(
     A step that leaves no output does not end the run: a later step may still report the failure.
     """
     work.mkdir()
-    results = work / "results.json"
+    results = work / RESULTS
     places = {"python": sys.executable, "inputs": inputs, "work": work, "results": results}
     lacking = []
     for step in steps:

@@ -13,7 +13,7 @@ from typing import Any
 
 from . import binding
 from .breaking import NOT_REPORTED, break_steps
-from .declaration import Declaration, DeclarationError, load
+from .declaration import Declaration, DeclarationError, load, plain_place
 from .running import PipelineFailed, TruthError, read_truth, run_pipeline, sha256
 from .scoring import score
 
@@ -70,8 +70,8 @@ def fetch(args: argparse.Namespace) -> int:
         if not f.url.startswith("https://"):
             raise TruthError(f"{f.path}: only https is fetched, not {f.url}")
         # A declaration may be someone else's, and a link in it must not lead the write elsewhere.
-        if declaration.root not in path.resolve().parents:
-            raise TruthError(f"{f.path} is the declaration's folder, or leads outside it")
+        place = path.resolve()
+        plain_place(f.path, os.path.relpath(place, declaration.root))
         if os.path.lexists(path):
             raise TruthError(f"{f.path} is there, but not as declared; move it away to fetch it")
         # NIST refuses urllib's default name, so the request gives this tool's own.
@@ -83,13 +83,13 @@ def fetch(args: argparse.Namespace) -> int:
             raise TruthError(f"{f.path}: {f.url}: {error}") from None
         if (found := hashlib.sha256(body).hexdigest()) != f.sha256:
             raise TruthError(f"{f.path}: {f.url} now gives other bytes, sha256 {found}")
-        path.parent.mkdir(parents=True, exist_ok=True)
-        out = path.open("xb")
+        place.parent.mkdir(parents=True, exist_ok=True)
+        out = place.open("xb")
         try:
             with out:
                 out.write(body)
         except BaseException:
-            path.unlink()
+            place.unlink()
             raise
         print(f"{f.path}: downloaded, sha256 as declared")
     return 0
