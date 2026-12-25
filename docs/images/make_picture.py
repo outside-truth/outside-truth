@@ -71,7 +71,8 @@ def draw(inks: dict[str, str], tests: int, case: dict) -> str:
         *(186, BAD, "M-7 -7 L7 7 M7 -7 L-7 7", "NIST's certified dataset NumAcc4"),
         f"wrong: the truth is {case['expected']}, the code gave {case['got']}",
     )
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 232" role="img">
+    size = 'width="560" height="232" viewBox="0 0 560 232"'
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" {size} role="img">
   <title>{escape(told)}</title>
   <style>
     text {{ font-family: -apple-system, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif }}

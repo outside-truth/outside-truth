@@ -8,7 +8,7 @@ tests, passing tests show that the two agree, not that the result is right.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/planted-fault-dark.svg">
-  <img src="docs/images/planted-fault-light.svg" width="560" alt="A standard deviation with a planted fault passes 4 easy tests, but gives 0.0 where NIST certifies 0.1.">
+  <img src="docs/images/planted-fault-light.svg" width="460" alt="A standard deviation with a planted fault passes 4 easy tests, but gives 0.0 where NIST certifies 0.1.">
 </picture>
 
 This standard deviation is **wrong on purpose**. It passes four easy tests, which were written by hand
@@ -21,15 +21,14 @@ regression coefficients           not measured: 0 cases in this part and 7 in th
 Wrong: numacc4.sd: the truth is 0.1, the pipeline gave 0.0
 ```
 
-Run it yourself. You need Git, [uv](https://docs.astral.sh/uv/) and a network connection:
+Run it yourself, with Git, [uv](https://docs.astral.sh/uv/) and a network connection. It ends with exit
+status 1, because it finds the error:
 
 ```bash
 git clone https://github.com/outside-truth/outside-truth && cd outside-truth &&
   uv run outside-truth fetch examples/nist-strd/truth.toml &&
   uv run outside-truth measure examples/nist-strd/truth.toml --pipeline planted-variance
 ```
-
-It ends with exit status 1, because it found the error.
 
 <!-- Lead example: end. -->
 

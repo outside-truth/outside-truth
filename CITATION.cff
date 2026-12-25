@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "Outside Truth"
+version: 0.0.1
+abstract: >-
+  An early prototype that measures how often a data or analysis pipeline is wrong, using reference
+  data that neither its author nor a coding agent wrote.
+authors:
+  - family-names: Nezhinsky
+    given-names: Mikhail
+license: MIT
+repository-code: "https://github.com/outside-truth/outside-truth"
+keywords:
+  - research software
+  - verification
+  - validation
+  - reference data
