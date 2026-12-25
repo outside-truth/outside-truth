@@ -65,7 +65,7 @@ def test_the_reader_reads_every_certified_value_it_should(tmp_path):
 
 
 def measured(tmp_path, *args):
-    report = tmp_path / "r.report.json"
+    report = tmp_path / f"{len(args)}.report.json"  # One for each part
     status = main(["measure", str(TRUTH), "--report", str(report), *args])
     return status, json.loads(report.read_text())
 

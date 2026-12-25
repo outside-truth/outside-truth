@@ -91,7 +91,7 @@ def test_the_reader_reads_every_pair(tmp_path):
 
 def wrong(tmp_path, pipeline, *part):
     """The exit status, and errors out of cases for each class with cases in this part."""
-    path = tmp_path / "r.report.json"
+    path = tmp_path / f"{len(part)}.report.json"  # One for each part
     status = main(["measure", str(TRUTH), "--report", str(path), "--pipeline", pipeline, *part])
     rows = json.loads(path.read_text())["classes"]
     return status, [(row["errors"], row["cases"]) for row in rows if row["cases"]]

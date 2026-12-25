@@ -40,9 +40,11 @@ def fill(words: list[str], places: dict[str, Path | str]) -> list[str]:
 def fresh(bytecode: Path | str) -> dict[str, str]:
     """An environment in which Python keeps its compiled files in `bytecode`, a new folder.
 
-    Python would run an old one for a source edited to the same length and time.
+    Python would run an old one for a source edited to the same length and time. The new ones also
+    tell what was imported, so the setting that stops Python from writing them is left out.
     """
-    return {**os.environ, "PYTHONPYCACHEPREFIX": str(bytecode)}
+    kept = {name: v for name, v in os.environ.items() if name != "PYTHONDONTWRITEBYTECODE"}
+    return {**kept, "PYTHONPYCACHEPREFIX": str(bytecode)}
 
 
 def _run(command: list[str], root: Path, bytecode: Path) -> tuple[int | None, str]:
@@ -103,9 +105,10 @@ def run_pipeline(
     work.mkdir()
     results = work / RESULTS
     places = {"python": sys.executable, "inputs": inputs, "work": work, "results": results}
-    bytecode = work.with_name(f"{work.name}-bytecode")
     lacking = []
-    for step in steps:
+    for number, step in enumerate(steps):
+        # One for each step: a module that a step writes may change unseen before the next one.
+        bytecode = work.with_name(f"{work.name}-{number}-bytecode")
         status, reason = _run(fill(step.command, places), declaration.root, bytecode)
         output = Path(fill([step.output], places)[0])
         if status == 0 and not output.is_file():

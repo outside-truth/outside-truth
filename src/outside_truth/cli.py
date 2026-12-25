@@ -17,56 +17,78 @@ from .declaration import Declaration, DeclarationError, load, plain_place
 from .running import PipelineFailed, TruthError, read_truth, run_pipeline, sha256
 from .scoring import score
 
-FORMAT = 1
+FORMAT = 2
 
 
 def percent(rate: float) -> str:
     return f"{100 * rate:.2g}%" if 0 < rate < 0.1 else f"{100 * rate:.0f}%"
 
 
-def describe(row: dict[str, Any]) -> str:
+def few(names: list[str]) -> str:
+    more = f" and {len(names) - 5} more" if len(names) > 5 else ""
+    return ", ".join(names[:5]) + more
+
+
+def describe(row: dict[str, Any], part: str, minimum: int) -> str:
+    said = f"{row['errors']} of {row['cases']} wrong" if row["cases"] else "no cases"
     if row["measured"]:
-        low, high = row["interval"]
-        return (
-            f"{row['errors']} of {row['cases']} wrong ({percent(row['rate'])}), "
-            f"95% interval {percent(low)} to {percent(high)}"
-        )
-    seen = f"; {row['errors']} of them wrong" if row["errors"] else ""
-    return f"not measured: {row['reason']}{seen}"
+        low, high = map(percent, row["interval"])
+        said += f" ({percent(row['rate'])}), 95% interval {low} to {high}"
+    else:
+        said += f"; no rate, the minimum is {minimum} cases"
+    if row["not_scored"]:
+        said += f"; {row['not_scored']} more {'held out' if part == 'open' else 'in the open part'}"
+    return said
 
 
 def print_report(declaration: Declaration, report: dict[str, Any]) -> None:
     print(f"Truth:     {declaration.name}, version {declaration.version}")
     print(f"           established by {declaration.established_by}")
-    print(f"Pipeline:  {report['pipeline']}")
+    print(f"Pipeline:  {report['pipeline']}: {' > '.join(report['bound']['steps'])}")
     print(f"Part:      {report['part']}")
+    absolute, relative = declaration.absolute_tolerance, declaration.relative_tolerance
+    widths = [f"{absolute:g}"] * (absolute > 0) + [f"{100 * relative:g}%"] * (relative > 0)
+    within = f"within {' or '.join(widths)} of" if widths else "equal to"
+    print(f"Right if:  {within} the truth")
     print()
     width = max(len(row["class"]) for row in report["classes"])
     for row in report["classes"]:
-        print(f"  {row['class']:<{width}}  {describe(row)}")
+        said = describe(row, report["part"], declaration.minimum_cases)
+        print(f"  {row['class']:<{width}}  {said}")
     print()
     for case in report.get("wrong", []):
         got = "no answer" if case["got"] is None else repr(case["got"])
         print(f"Wrong: {case['case']}: the truth is {case['expected']!r}, the pipeline gave {got}")
-    if report["not_scored"]:
-        other = "held-out" if report["part"] == "open" else "open"
-        print(f"{report['not_scored']} {other} cases were not scored in this run.")
+    if extra := report["of_no_case"]:
+        print(f"Answers that belong to no case of the truth: {len(extra)} ({few(extra)})")
     if declaration.held_out:
         print(f"Held out because: {declaration.held_out_reason}")
     for group in ("files", "tools"):
         print(f"Bound {group}: {', '.join(report['bound'][group]) or 'none'}")
+    if report["not_bound"]:
+        print(f"Imported but not bound, so `check` cannot see a change: {few(report['not_bound'])}")
     print("The intervals treat the cases as independent draws. This truth does not cover:")
     for gap in declaration.does_not_cover:
         print(f"  - {gap}")
 
 
+class HttpsOnly(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not newurl.startswith("https://"):
+            raise OSError(f"it leads on to {newurl}, which is not https")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 def fetch(args: argparse.Namespace) -> int:
     declaration = load(args.declaration)
+    urllib.request.install_opener(urllib.request.build_opener(HttpsOnly))
     for f in declaration.files:
         path = declaration.directory / f.path
         if path.is_file() and sha256(path) == f.sha256:
             print(f"{f.path}: already here, sha256 as declared")
             continue
+        if not f.url:
+            raise TruthError(f"{f.path}: the declaration gives no url to fetch it from")
         if not f.url.startswith("https://"):
             raise TruthError(f"{f.path}: only https is fetched, not {f.url}")
         # A declaration may be someone else's, and a link in it must not lead the write elsewhere.
@@ -95,28 +117,96 @@ def fetch(args: argparse.Namespace) -> int:
     return 0
 
 
+def read_report(path: Path, part: str | None = None) -> dict[str, Any]:
+    if not os.path.lexists(path):
+        raise DeclarationError(f"there is no report {path}")
+    try:
+        report = json.loads(path.read_text(encoding="utf-8"))
+        if report["format"] != FORMAT:
+            raise ValueError(f"its format is {report['format']}, not {FORMAT}")
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        raise DeclarationError(f"{path} is no usable report, move it away: {error!r}") from None
+    if part and report["part"] != part:
+        raise DeclarationError(f"{path} is about the {report['part']} part, this run is not")
+    return report
+
+
+def sides(old: dict[str, Any], new: dict[str, Any]) -> str:
+    """The cases that changed sides. Of held-out ones the reports hold only counts."""
+    if "wrong" not in new:
+        rows = [
+            {row["class"]: f"{row['errors']} of {row['cases']} wrong" for row in report["classes"]}
+            for report in (old, new)
+        ]
+        return ", ".join(binding.differences(*rows)) or "the same counts"
+    was, now = ({wrong["case"] for wrong in report["wrong"]} for report in (old, new))
+    before, after = set(old["cases"]), set(new["cases"])
+    found = {
+        "became right": (was - now) & after,
+        "became wrong": (now - was) & before,
+        "stayed wrong": now & was,
+        "no longer scored": before - after,
+        "of those wrong before": was - after,
+        "not in the earlier report": after - before,
+    }
+    return ", ".join(
+        f"{len(cases)} {side}" + (f" ({few(sorted(cases))})" if cases else "")
+        for side, cases in found.items()
+        if cases or side.endswith(("right", "wrong"))
+    )
+
+
 def measure(args: argparse.Namespace) -> int:
     declaration = load(args.declaration)
     pipeline, steps = declaration.steps(args.pipeline)
-    bound = binding.bind(declaration, strict=True)
+    path = args.report or Path(pipeline + ".held-out" * args.held_out + ".report.json")
+    part = "held-out" if args.held_out else "open"
+    replaced = read_report(path, part) if os.path.lexists(path) else None
+    earlier = read_report(args.against, part) if args.against else replaced
+    bound = binding.bind(declaration, strict=True, pipeline=pipeline)
     with tempfile.TemporaryDirectory(prefix="outside-truth-") as work:
         expected, inputs = read_truth(declaration, Path(work))
         declaration.split(expected)
         answers = run_pipeline(declaration, steps, inputs, Path(work) / "run")
-    if binding.bind(declaration, strict=False) != bound:
-        raise PipelineFailed("a bound file or tool changed while the pipeline ran")
-    path = args.report or Path(pipeline + ".held-out" * args.held_out + ".report.json")
+        reader, names = binding.imported(declaration.root, Path(work), "bytecode")
+        by_steps, more = binding.imported(declaration.root, Path(work), "run-*-bytecode")
+    imported = [reader, by_steps]
+    now = binding.bind(declaration, strict=False, pipeline=pipeline, imported=imported)
+    known = {group: {name: now[group].get(name) for name in bound[group]} for group in bound}
+    if changed := binding.changes(bound, known):
+        raise PipelineFailed(f"changed while the pipeline ran: {'; '.join(changed)}")
     report = {
         "format": FORMAT,
         "declaration": Path(os.path.relpath(declaration.path, path.resolve().parent)).as_posix(),
         "pipeline": pipeline,
         **score(declaration, expected, answers, args.held_out),
-        "bound": bound,
+        "bound": now,
+        "imported": imported,
+        "not_bound": binding.not_bound(names | more, now["tools"]),
+        "rules_changed": [],
     }
-    path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    said, other_rules = [] if replaced else [f"No earlier {path} to compare with"], []
+    if replaced:
+        # Carried on, or a second run would wipe the trace.
+        since = binding.differences(replaced["bound"]["rules"], now["rules"])
+        report["rules_changed"] = history = replaced["rules_changed"] + since
+        if history:
+            said.append(f"RULES CHANGED since the first report: {'; '.join(history)}")
+    if earlier:
+        name, rules = args.against or path, earlier["bound"]["rules"]
+        other = earlier["pipeline"]
+        whose = f", of pipeline {other}" if other != pipeline else ""
+        said.append(f"Against the earlier {name}{whose}: {sides(earlier, report)}")
+        if args.against and (other_rules := binding.differences(rules, now["rules"])):
+            said.append(f"  OTHER RULES than in {name}: {'; '.join(other_rules)}")
+        if rest := binding.changes(earlier["bound"], now | {"rules": rules}):
+            said.append(f"  Also changed: {few([d.removesuffix(': changed') for d in rest])}")
+    unfinished = path.with_name(path.name + ".part")
+    unfinished.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    unfinished.replace(path)
     print_report(declaration, report)
-    print(f"\nReport: {path}")
-    if any(row["errors"] for row in report["classes"]):
+    print("", *said, f"Report: {path}", sep="\n")
+    if other_rules or any(row["errors"] for row in report["classes"]):
         return 1
     if not any(row["measured"] for row in report["classes"]):
         print("No class was measured, so this run says nothing about the error rate.")
@@ -125,20 +215,22 @@ def measure(args: argparse.Namespace) -> int:
 
 
 def check(args: argparse.Namespace) -> int:
-    try:
-        report = json.loads(args.report.read_text(encoding="utf-8"))
-        if report["format"] != FORMAT:
-            raise ValueError(f"format {report['format']}, not {FORMAT}")
-        path, held = args.report.resolve().parent / report["declaration"], report["bound"]
-    except (OSError, ValueError, KeyError, TypeError) as error:
-        raise DeclarationError(f"{args.report} is not a report: {error!r}") from None
-    if not (changed := binding.changes(held, binding.bind(load(path), strict=False))):
-        print("current: nothing the report is bound to has changed")
-        return 0
-    print("stale: this report does not hold for what is here now")
-    for line in changed:
-        print(f"  {line}")
-    return 1
+    report = read_report(args.report)
+    if os.path.isabs(report["declaration"]):
+        raise DeclarationError(f"{args.report} names its declaration by an absolute path")
+    declaration, held = load(args.report.resolve().parent / report["declaration"]), report["bound"]
+    pipeline, imported = report["pipeline"], report["imported"]
+    now = binding.bind(declaration, strict=False, pipeline=pipeline, imported=imported)
+    if changed := binding.changes(held, now):
+        print("stale: this report does not hold for what is here now")
+        for line in changed:
+            print(f"  {line}")
+    else:
+        print("current: nothing the report is bound to has changed; the numbers were not checked")
+        if report["not_bound"]:
+            print(f"Not bound, though the run imported them: {few(report['not_bound'])}")
+    print(f"Declaration: {os.path.relpath(declaration.path)}")
+    return int(bool(changed))
 
 
 def break_(args: argparse.Namespace) -> int:
@@ -177,6 +269,7 @@ def main(argv: list[str] | None = None) -> int:
         if name == "measure":
             command.add_argument("--held-out", action="store_true", help="score the held-out part")
             command.add_argument("--report", type=Path, help="where to write the JSON report")
+            command.add_argument("--against", type=Path, help="an earlier report to compare with")
     args = parser.parse_args(argv)
     try:
         return args.run(args)
