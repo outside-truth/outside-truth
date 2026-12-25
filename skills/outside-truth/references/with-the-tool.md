@@ -33,7 +33,8 @@ Measure errors out of cases for each class, with an interval:
 
     outside-truth measure truth.toml
 
-Cut each step's output short in turn, and see whether a later step reports a failure:
+Cut each step's output short in turn, and see whether a later step reports a failure. This needs a pipeline
+of at least two steps; with one, `break` exits with status 2:
 
     outside-truth break truth.toml
 
