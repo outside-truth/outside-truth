@@ -18,7 +18,6 @@ defaults:
 
 env:
   UV_PYTHON_PREFERENCE: only-managed
-  TRUTH: examples/nist-strd/truth.toml
 
 jobs:
   checks:
@@ -52,25 +51,25 @@ jobs:
       - name: Format
         run: uv run ruff format --check
 
-      # The tests and the demonstration need NIST's files, so without them this job fails.
-      - name: Fetch NIST's files
+      # The tests and the demonstrations need these files, so without them this job fails.
+      - name: Fetch the examples' truths
         run: |
-          for wait in 15 30 60 0; do
-            if uv run outside-truth fetch "$TRUTH"; then exit 0; fi
-            sleep "$wait"
-          done
-          echo "::error::NIST's files could not be fetched in 4 tries. The reason is in the lines above. Nothing was tested."
-          exit 1
-
-      - name: Tests, none skipped
-        run: |
-          uv run pytest | tee "$RUNNER_TEMP/pytest.txt"
-          if grep -E '[0-9]+ skipped' "$RUNNER_TEMP/pytest.txt"; then
-            echo "::error::Some tests were skipped."
+          fetch() {
+            local wait
+            for wait in 15 30 60 0; do
+              if uv run outside-truth fetch "examples/$1/truth.toml"; then return; fi
+              sleep "$wait"
+            done
+            echo "::error::$2 did not give the files of examples/$1 in 4 tries. The reason is in the lines above. Nothing was tested."
             exit 1
-          fi
+          }
+          fetch nist-strd "NIST"
+          fetch ciede2000 "The University of Rochester"
+          fetch partial-correlation "NIST"
 
-      - name: The README's demonstration
+      # This comes before the tests: `measure` leaves the packages of the last two examples in uv's
+      # cache, and their tests are skipped without them.
+      - name: The examples' demonstrations
         run: |
           expect() {
             local status=$1 text=$2 got=0 said
@@ -83,11 +82,29 @@ jobs:
               exit 1
             fi
           }
-          expect 0 "0 of 6 wrong" measure "$TRUTH" --pipeline sound
-          expect 0 "0 of 7 wrong" measure "$TRUTH" --pipeline sound --held-out
-          expect 1 "Wrong: numacc4.sd" measure "$TRUTH" --pipeline planted-variance
-          expect 0 "reported as a failure" break "$TRUTH" --pipeline sound
-          expect 1 "NOT REPORTED" break "$TRUTH" --pipeline planted-no-end-check
+          nist=examples/nist-strd/truth.toml
+          expect 0 "0 of 6 wrong" measure $nist --pipeline sound
+          expect 0 "0 of 7 wrong" measure $nist --pipeline sound --held-out
+          expect 1 "Wrong: numacc4.sd" measure $nist --pipeline planted-variance
+          expect 0 "reported as a failure" break $nist --pipeline sound
+          expect 1 "NOT REPORTED" break $nist --pipeline planted-no-end-check
           expect 0 "current:" check sound.report.json
           echo "# edited" >> examples/nist-strd/pipeline/tidy.py
           expect 1 "files pipeline/tidy.py: changed" check sound.report.json
+          git checkout examples/nist-strd/pipeline/tidy.py
+
+          # Real bugs: the release with the bug, then the one with the fix.
+          colour=examples/ciede2000/truth.toml
+          expect 1 "10 of 10 wrong" measure $colour --pipeline blessed-1-52-0
+          expect 0 "0 of 10 wrong" measure $colour --pipeline blessed-1-53-0
+          correlation=examples/partial-correlation/truth.toml
+          expect 1 "people and dollars  6 of 6 wrong" measure $correlation --pipeline pingouin-0-6-0
+          expect 0 "people and dollars  0 of 6 wrong" measure $correlation --pipeline pingouin-0-6-1
+
+      - name: Tests, none skipped
+        run: |
+          uv run pytest | tee "$RUNNER_TEMP/pytest.txt"
+          if grep -E '[0-9]+ skipped' "$RUNNER_TEMP/pytest.txt"; then
+            echo "::error::Some tests were skipped."
+            exit 1
+          fi
