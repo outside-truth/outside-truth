@@ -86,9 +86,10 @@ def fetch(args: argparse.Namespace) -> int:
         if path.is_file() and sha256(path) == f.sha256:
             print(f"{f.path}: already here, sha256 as declared")
             continue
+        if not f.url:
+            raise TruthError(f"{f.path}: the declaration gives no url to fetch it from")
         if not f.url.startswith("https://"):
-            none = "the declaration gives no url to fetch it from"
-            raise TruthError(f"{f.path}: {f'only https is fetched, not {f.url}' if f.url else none}")
+            raise TruthError(f"{f.path}: only https is fetched, not {f.url}")
         # A declaration may be someone else's, and a link in it must not lead the write elsewhere.
         place = path.resolve()
         plain_place(f.path, os.path.relpath(place, declaration.root))
