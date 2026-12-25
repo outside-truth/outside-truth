@@ -45,6 +45,19 @@ def test_bytes_that_do_not_match_are_never_on_the_disk(tmp_path, served):
     assert not data.parent.exists()
 
 
+def test_a_plain_http_address_is_refused(tmp_path, served, capsys):
+    declaration = write_project(tmp_path / "p")
+    data = declaration.parent / "data" / "doubles.json"
+    served["body"] = data.read_bytes()
+    data.unlink()
+    address = "https://example.org/doubles.json"
+    text = declaration.read_text()
+    declaration.write_text(text.replace(address, address.replace("https", "http")))
+    assert cli.main(["fetch", str(declaration)]) == 2
+    assert "only https is fetched" in capsys.readouterr().err
+    assert not data.exists()
+
+
 def test_a_file_that_is_already_right_is_not_downloaded(tmp_path, served, capsys):
     declaration = write_project(tmp_path / "p")
     assert cli.main(["fetch", str(declaration)]) == 0

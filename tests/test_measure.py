@@ -32,7 +32,9 @@ def test_a_right_pipeline_has_no_errors_and_an_interval(tmp_path):
 def test_a_wrong_answer_is_counted_named_and_fails_the_command(tmp_path, capsys):
     status, report = measure(write_project(tmp_path / "p", wrong={"many.3": 8.1}))
     assert status == 1
-    assert rows(report)["many"]["errors"] == 1
+    many = rows(report)["many"]
+    assert (many["errors"], many["rate"]) == (1, 1 / 6)
+    assert many["interval"] == pytest.approx([0.0042, 0.6412], abs=1e-4)
     assert report["wrong"] == [{"case": "many.3", "expected": 8.0, "got": 8.1}]
     assert "1 of 6 wrong" in capsys.readouterr().out
 
@@ -121,6 +123,26 @@ def test_a_case_in_no_class_is_refused(tmp_path, capsys):
     assert "few.0" in capsys.readouterr().err
 
 
+def test_a_case_in_two_classes_is_refused(tmp_path, capsys):
+    declaration = write_project(tmp_path / "p")
+    declaration.write_text(declaration.read_text().replace('["few.*"]', '["few.*", "many.0"]'))
+    assert measure(declaration) == (2, None)
+    assert "many.0 is in many and few" in capsys.readouterr().err
+
+
+def test_a_minimum_of_no_cases_is_refused(tmp_path, capsys):
+    assert measure(write_project(tmp_path / "p", minimum=0)) == (2, None)
+    assert "minimum_cases must be 1 or more" in capsys.readouterr().err
+
+
+def test_a_bound_file_that_changes_during_the_run_gives_no_report(tmp_path, capsys):
+    declaration = write_project(tmp_path / "p")
+    with (declaration.parent / "double.py").open("a") as f:
+        f.write("Path('helper.py').write_text('# changed')\n")
+    assert measure(declaration) == (2, None)
+    assert "changed while the pipeline ran" in capsys.readouterr().err
+
+
 def test_a_misspelt_key_is_refused(tmp_path, capsys):
     declaration = write_project(tmp_path / "p", extra='\n[heldout]\nmatch = ["many.0"]\n')
     assert measure(declaration)[0] == 2
@@ -133,9 +155,12 @@ def test_a_held_out_pattern_that_matches_nothing_is_refused(tmp_path, capsys):
     assert "mnay.0" in capsys.readouterr().err
 
 
-def test_a_bound_pattern_that_matches_nothing_is_refused(tmp_path, capsys):
+@pytest.mark.parametrize("folder", [False, True])
+def test_a_bound_pattern_that_matches_no_file_is_refused(tmp_path, capsys, folder):
     declaration = write_project(tmp_path / "p")
     (declaration.parent / "helper.py").unlink()
+    if folder:
+        (declaration.parent / "helper.py").mkdir()
     assert measure(declaration)[0] == 2
     assert "helper.py" in capsys.readouterr().err
 
@@ -154,9 +179,12 @@ def test_nothing_measured_is_not_a_pass(tmp_path, capsys):
     assert "No class was measured" in capsys.readouterr().out
 
 
-def test_a_tool_whose_version_is_unknown_cannot_be_bound(tmp_path, capsys):
+@pytest.mark.parametrize(
+    "command", ['["{python}", "--no-such-option"]', '["{python}", "-c", ""]', '["no-such-program"]']
+)
+def test_a_tool_whose_version_is_unknown_cannot_be_bound(tmp_path, capsys, command):
     declaration = write_project(tmp_path / "p")
-    declaration.write_text(declaration.read_text().replace('"--version"', '"--no-such-option"'))
+    declaration.write_text(declaration.read_text().replace('["{python}", "--version"]', command))
     assert measure(declaration)[0] == 2
     assert "python" in capsys.readouterr().err
 
@@ -192,6 +220,22 @@ def test_only_a_word_that_is_a_files_path_in_the_folder_is_bound(tmp_path, capsy
     out = capsys.readouterr().out
     assert ("copy.py" in out) == bound
     assert "helper.py" in out and "Bound tools: python" in out
+
+
+def test_the_files_of_every_pipeline_and_every_match_of_a_pattern_are_bound(tmp_path):
+    other = """
+[[pipeline.other.step]]
+name = "all"
+command = ["{python}", "other.py", "{inputs}", "{results}"]
+output = "{results}"
+"""
+    declaration = write_project(tmp_path / "p", extra=other)
+    root = declaration.parent
+    declaration.write_text(declaration.read_text().replace('["helper.py"]', '["*.txt"]'))
+    for name in ("other.py", "a.txt", "b.txt"):
+        (root / name).touch()
+    _, report = measure(declaration, "--pipeline", "main")
+    assert {"copy.py", "other.py", "a.txt", "b.txt"} <= set(report["bound"]["files"])
 
 
 def test_two_classes_with_one_name_are_refused(tmp_path, capsys):
