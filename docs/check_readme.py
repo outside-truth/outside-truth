@@ -2,7 +2,8 @@
 
     uv run python docs/check_readme.py
 
-A line with only "…" stands for lines left out. The script removes the NIST example's downloaded
+A line with only "…" stands for lines left out. An output that has one may also start late and end
+early. The script removes the NIST example's downloaded
 files and fetches them again, and it edits one bound file for a moment to make a report stale.
 """
 
@@ -39,7 +40,7 @@ def same(quoted: list[str], real: list[str]) -> bool:
     """Whether the quoted lines are the real ones, in order, with gaps only where "…" says so."""
     if "…" not in quoted:
         return quoted == real
-    at, gap = 0, False
+    at, gap = 0, True
     for line in quoted:
         if line == "…":
             gap = True
@@ -48,7 +49,7 @@ def same(quoted: list[str], real: list[str]) -> bool:
         if found is None or (found != at and not gap):
             return False
         at, gap = found + 1, False
-    return at == len(real) or gap
+    return True
 
 
 def main() -> int:

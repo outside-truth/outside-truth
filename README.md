@@ -8,7 +8,7 @@ tests, passing tests show that the two agree, not that the result is right.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/lead-dark.svg">
-  <img src="docs/images/lead-light.svg" width="460" alt="blessed 1.52.0 passed its own colour tests. Against published pairs of colours it is wrong on 6 of 6 and 10 of 10, in the two classes measured.">
+  <img src="docs/images/lead-light.svg" width="420" alt="blessed 1.52.0 passed its own colour tests. Against published pairs of colours it is wrong on 6 of 6 and 10 of 10, in the two classes measured.">
 </picture>
 
 **A real bug.** [blessed](https://github.com/jquast/blessed), a Python library for terminal programs,
@@ -16,19 +16,17 @@ computed the difference between two colours wrongly in release 1.52.0. Its own t
 output against [pairs of colours with published differences](https://doi.org/10.1002/col.20070):
 
 ```
-…
 signed chroma and hue differences  6 of 6 wrong (100%), 95% interval 54% to 100%
 hue angle and mean hue             10 of 10 wrong (100%), 95% interval 69% to 100%
 large colour differences           not measured: 4 cases, the minimum is 5; 4 of them wrong
 …
 Wrong: pair-01: the truth is 2.0425, the pipeline gave 1.1946403528216414
-…
 ```
 
-On 1.53.0, the release with the fix, the first two classes read "0 of 6 wrong" and "0 of 10 wrong".
 **This tool did not find the bug.** A user [reported it](https://github.com/jquast/blessed/issues/424) and
-wrote the fix; the check reports it on the release before. Most of the pairs were chosen to expose mistakes,
-so this is not an error rate for ordinary colours. [More about this example](examples/ciede2000/README.md).
+wrote the fix. On the fixed release, 1.53.0, the first two classes read "0 of 6 wrong" and "0 of 10 wrong".
+Most of the pairs were chosen to expose mistakes, so this is not an error rate for ordinary colours
+([more](examples/ciede2000/README.md)).
 
 Run it yourself, with Git, [uv](https://docs.astral.sh/uv/) and a network connection. It ends with exit
 status 1, because it finds the errors:
@@ -42,7 +40,7 @@ git clone https://github.com/outside-truth/outside-truth && cd outside-truth &&
 <!-- Lead example: end. -->
 
 **Early prototype (0.0.1).** It has only been tried on small examples, and the declaration format will
-change. Whether this catches more than the tests a coding agent writes is an open question, not a result.
+change. Whether it catches more than the tests a coding agent writes is an open question, not a result.
 What already exists: [a dated audit of 17 published skills](docs/audit.md) and
 [related tools](#related-tools).
 
