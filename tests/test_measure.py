@@ -43,9 +43,8 @@ def test_a_class_under_the_minimum_gets_a_reason_and_no_rate(tmp_path, capsys):
     _, report = measure(write_project(tmp_path / "p"))
     few = rows(report)["few"]
     assert few["measured"] is False
-    assert few["reason"] == "2 cases, the minimum is 5"
     assert "rate" not in few and "interval" not in few
-    assert "not measured" in capsys.readouterr().out
+    assert "  few   0 of 2 wrong; no rate, the minimum is 5 cases\n" in capsys.readouterr().out
 
 
 def test_an_error_seen_in_an_unmeasured_class_is_not_hidden(tmp_path, capsys):
@@ -53,7 +52,7 @@ def test_an_error_seen_in_an_unmeasured_class_is_not_hidden(tmp_path, capsys):
     assert status == 1
     assert rows(report)["few"]["errors"] == 1
     assert "rate" not in rows(report)["few"]
-    assert "1 of them wrong" in capsys.readouterr().out
+    assert "  few   1 of 2 wrong; no rate" in capsys.readouterr().out
 
 
 def test_a_difference_inside_the_tolerance_is_right(tmp_path):
@@ -86,8 +85,10 @@ reason = "kept from tuning"
 def test_held_out_cases_are_left_out_and_said_so(tmp_path, capsys):
     status, report = measure(write_project(tmp_path / "p", extra=HELD_OUT, wrong={"many.0": 0.0}))
     assert (status, report["part"]) == (0, "open")
-    assert rows(report)["many"]["cases"] == 5
-    assert "3 held-out cases were not scored" in capsys.readouterr().out
+    assert (rows(report)["many"]["cases"], rows(report)["many"]["not_scored"]) == (5, 1)
+    out = capsys.readouterr().out
+    assert "  many  0 of 5 wrong (0%), 95% interval 0% to 52%; 1 more held out\n" in out
+    assert "  few   no cases; no rate, the minimum is 5 cases; 2 more held out\n" in out
 
 
 def test_the_held_out_part_gives_counts_and_no_names(tmp_path, capsys):
@@ -96,7 +97,10 @@ def test_the_held_out_part_gives_counts_and_no_names(tmp_path, capsys):
     assert (status, report["part"]) == (1, "held-out")
     assert rows(report)["many"]["errors"] == 1
     assert "wrong" not in report
-    assert "many.0" not in capsys.readouterr().out
+    out = capsys.readouterr().out
+    said = "1 of 1 wrong; no rate, the minimum is 5 cases; 5 more in the open part"
+    assert f"  many  {said}\n" in out
+    assert "many.0" not in out
 
 
 def test_a_truth_file_that_changed_is_refused(tmp_path, capsys):
@@ -165,13 +169,6 @@ def test_a_bound_pattern_that_matches_no_file_is_refused(tmp_path, capsys, folde
     assert "helper.py" in capsys.readouterr().err
 
 
-def test_a_class_that_is_all_held_out_says_so(tmp_path):
-    _, report = measure(write_project(tmp_path / "p", extra=HELD_OUT))
-    assert rows(report)["few"]["reason"] == (
-        "0 cases in this part and 2 in the other, the minimum is 5"
-    )
-
-
 def test_nothing_measured_is_not_a_pass(tmp_path, capsys):
     status, report = measure(write_project(tmp_path / "p", minimum=7))
     assert status == 2
@@ -215,6 +212,8 @@ def test_only_a_word_that_is_a_files_path_in_the_folder_is_bound(tmp_path, capsy
     status, report = measure(declaration)
     assert status == 0
     files = {"data/doubles.json", "double.py", "helper.py", "read.py", "truth.toml"}
+    # Python imports the `__main__.py` of a folder, so that one is bound as an import.
+    files |= {"cp/__main__.py"} if '"cp"' in command else set()
     assert set(report["bound"]["files"]) == files | ({"copy.py"} if bound else set())
     # An omission can be seen without opening the report.
     out = capsys.readouterr().out
@@ -306,8 +305,9 @@ def test_the_report_says_what_it_was_measured_against(tmp_path):
         "established_by": "arithmetic",
         "does_not_cover": ["negative numbers"],
     }
-    assert (report["relative_tolerance"], report["absolute_tolerance"]) == (1e-6, 0.0)
-    assert report["minimum_cases"] == 5
+    rules = report["bound"]["rules"]
+    assert (rules["relative_tolerance"], rules["absolute_tolerance"]) == (1e-6, 0.0)
+    assert (rules["minimum_cases"], rules["class few"]) == (5, ["few.*"])
 
 
 def test_an_unexpected_error_is_not_a_finding(tmp_path, capsys):
@@ -359,3 +359,75 @@ def test_a_version_command_runs_the_code_that_is_there_now(cached, capsys):
     edit_unseen(helper, "FACTOR = 3\n")
     assert main(["check", str(declaration.parent / "out.report.json")]) == 1
     assert "tools python: was 2, now 3" in capsys.readouterr().out
+
+
+def test_a_step_runs_a_module_that_an_earlier_step_rewrote_unseen(tmp_path):
+    """The first step makes a module, imports it and makes it anew, as long and as old as before."""
+    declaration = write_project(tmp_path / "p")
+    root = declaration.parent
+    with (root / "copy.py").open("a") as f:
+        f.write(
+            "import importlib, os\nmodule = Path('made.py')\n"
+            "for factor in (3, 2):\n"
+            "    module.write_text(f'FACTOR = {factor}\\n')\n"
+            "    os.utime(module, (1, 1))\n"
+            "    factor == 3 and importlib.import_module('made')\n"
+        )
+    script = root / "double.py"
+    script.write_text(script.read_text().replace("2 * float(v)", "FACTOR * float(v)"))
+    script.write_text("from made import FACTOR\n" + script.read_text())
+    status, report = measure(declaration)
+    assert (status, rows(report)["many"]["errors"]) == (0, 0)
+
+
+@pytest.mark.parametrize("value", ["inf", "nan", "-1e-6"])
+@pytest.mark.parametrize("key", ["relative_tolerance", "absolute_tolerance"])
+def test_a_tolerance_that_is_no_size_is_refused(tmp_path, capsys, key, value):
+    declaration = write_project(tmp_path / "p", wrong={"many.3": 0.0})
+    text = declaration.read_text().replace("relative_tolerance = 1e-6", "relative_tolerance = 0")
+    text = text.replace("[measure]", "absolute_tolerance = 0\n\n[measure]")
+    declaration.write_text(text.replace(f"{key} = 0", f"{key} = {value}"))
+    assert measure(declaration) == (2, None)
+    assert f"{key} must be a finite number, 0 or more" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("relative", "absolute", "said"),
+    [
+        ("1e-6", "0", "within 0.0001% of the truth"),
+        ("0", "0.5", "within 0.5 of the truth"),
+        ("0.01", "0.00005", "within 5e-05 or 1% of the truth"),
+        ("0", "0", "equal to the truth"),
+    ],
+)
+def test_the_tolerance_is_printed(tmp_path, capsys, relative, absolute, said):
+    declaration = write_project(tmp_path / "p")
+    tolerances = f"relative_tolerance = {relative}\nabsolute_tolerance = {absolute}"
+    text = declaration.read_text().replace("relative_tolerance = 1e-6", tolerances)
+    declaration.write_text(text)
+    measure(declaration)
+    assert f"Right if:  {said}\n" in capsys.readouterr().out
+
+
+def test_answers_that_belong_to_no_case_are_named(tmp_path, capsys):
+    declaration = write_project(tmp_path / "p", wrong="{}; answers |= {'x.2': 1, 'x.1': 2}")
+    status, report = measure(declaration)
+    assert (status, report["of_no_case"]) == (0, ["x.1", "x.2"])
+    assert "Answers that belong to no case of the truth: 2 (x.1, x.2)\n" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("does", ["print(time.time_ns())", "print(sys.pycache_prefix)"])
+def test_a_version_that_differs_each_time_is_named(tmp_path, capsys, does):
+    declaration = write_project(tmp_path / "p")
+    command = f'["{{python}}", "-c", "import sys, time; {does}"]'
+    declaration.write_text(declaration.read_text().replace('["{python}", "--version"]', command))
+    assert measure(declaration) == (2, None)
+    assert "changed while the pipeline ran: tools python: was " in capsys.readouterr().err
+
+
+def test_the_reason_why_a_version_command_failed_is_said(tmp_path, capsys):
+    declaration = write_project(tmp_path / "p")
+    command = """["{python}", "-c", "import sys; sys.exit('trying\\\\nno network')"]"""
+    declaration.write_text(declaration.read_text().replace('["{python}", "--version"]', command))
+    assert measure(declaration) == (2, None)
+    assert "python gives no version: exit status 1: no network\n" in capsys.readouterr().err

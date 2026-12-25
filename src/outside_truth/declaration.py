@@ -4,6 +4,7 @@ An unknown key is refused. A misspelt `held_out` that is silently ignored would 
 that were meant to be kept back.
 """
 
+import math
 import os.path
 import re
 import tomllib
@@ -170,7 +171,7 @@ def load(path: Path) -> Declaration:
         "[truth] read",
     )
     files = [
-        TruthFile(**_take(f, "[[truth.file]]", path=str, url=str, sha256=str))
+        TruthFile(**_take(f, "[[truth.file]]", path=str, url=(str, ""), sha256=str))
         for f in truth["file"]
     ]
     if not files:
@@ -185,6 +186,9 @@ def load(path: Path) -> Declaration:
         relative_tolerance=float,
         absolute_tolerance=(float, 0.0),
     )
+    for key, value in compare.items():
+        if not 0 <= value < math.inf:
+            raise DeclarationError(f"[compare] {key} must be a finite number, 0 or more")
     minimum = _take(top["measure"], "[measure]", minimum_cases=int)["minimum_cases"]
     if minimum < 1:
         raise DeclarationError("[measure] minimum_cases must be 1 or more")

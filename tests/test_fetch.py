@@ -1,5 +1,6 @@
 """`fetch`: writes the declared bytes, inside the declaration's folder, or nothing."""
 
+import http.client
 import io
 
 import pytest
@@ -220,3 +221,44 @@ def test_a_link_that_leaves_the_folder_is_not_written_through(tmp_path, served, 
     assert cli.main(["fetch", str(declaration)]) == 2
     assert "the declaration's folder" in capsys.readouterr().err
     assert list((tmp_path / "elsewhere").iterdir()) == []
+
+
+def test_a_redirect_away_from_https_is_refused_before_it_is_followed(tmp_path, monkeypatch, capsys):
+    """The first answer leads on; a second request, whatever it is, would be a leak."""
+    asked = []
+
+    class Answers(cli.urllib.request.HTTPSHandler):
+        def https_open(self, request):
+            asked.append(request.full_url)
+            headers = http.client.HTTPMessage()
+            headers["Location"] = "http://example.org/x"
+            reply = cli.urllib.request.addinfourl(io.BytesIO(), headers, request.full_url, 302)
+            reply.msg = "Found"
+            return reply
+
+    class Plain(cli.urllib.request.HTTPHandler):
+        def http_open(self, request):
+            asked.append(request.full_url)
+            raise OSError("asked without https")
+
+    build = cli.urllib.request.build_opener
+    monkeypatch.setattr(cli.urllib.request, "_opener", None)
+    monkeypatch.setattr(
+        cli.urllib.request, "build_opener", lambda *more: build(Answers, Plain, *more)
+    )
+    declaration = write_project(tmp_path / "p")
+    (declaration.parent / "data" / "doubles.json").unlink()
+    assert cli.main(["fetch", str(declaration)]) == 2
+    assert asked == ["https://example.org/doubles.json"]
+    assert "leads on to http://example.org/x, which is not https" in capsys.readouterr().err
+
+
+def test_a_file_without_an_address_can_be_used_but_not_fetched(tmp_path, capsys):
+    declaration = write_project(tmp_path / "p")
+    text = declaration.read_text()
+    declaration.write_text(text.replace('url = "https://example.org/doubles.json"\n', ""))
+    assert cli.main(["measure", str(declaration), "--report", str(tmp_path / "r.json")]) == 0
+    assert cli.main(["fetch", str(declaration)]) == 0
+    (declaration.parent / "data" / "doubles.json").unlink()
+    assert cli.main(["fetch", str(declaration)]) == 2
+    assert "the declaration gives no url to fetch it from" in capsys.readouterr().err

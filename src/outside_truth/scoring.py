@@ -33,20 +33,15 @@ def score(
     for name in (c.name for c in declaration.classes):
         cases = sum(class_of[c] == name for c in scored)
         errors = sum(class_of[c] == name for c in wrong)
-        row = {"class": name, "cases": cases, "errors": errors}
-        if cases >= declaration.minimum_cases:
-            row |= {
-                "measured": True,
-                "rate": errors / cases,
-                "interval": list(clopper_pearson(errors, cases)),
-            }
-        else:
-            other = sum(c == name for c in class_of.values()) - cases
-            where = f" in this part and {other} in the other" if other else ""
-            row |= {
-                "measured": False,
-                "reason": f"{cases} cases{where}, the minimum is {declaration.minimum_cases}",
-            }
+        row = {
+            "class": name,
+            "cases": cases,
+            "errors": errors,
+            "not_scored": sum(c == name for c in class_of.values()) - cases,
+            "measured": cases >= declaration.minimum_cases,
+        }
+        if row["measured"]:
+            row |= {"rate": errors / cases, "interval": list(clopper_pearson(errors, cases))}
         rows.append(row)
     report = {
         "truth": {
@@ -56,11 +51,9 @@ def score(
             "established_by": declaration.established_by,
             "does_not_cover": declaration.does_not_cover,
         },
-        "relative_tolerance": declaration.relative_tolerance,
-        "absolute_tolerance": declaration.absolute_tolerance,
-        "minimum_cases": declaration.minimum_cases,
         "part": "held-out" if held_out else "open",
-        "not_scored": len(expected) - len(scored),
+        "cases": scored,
+        "of_no_case": sorted(answers.keys() - expected.keys()),
         "classes": rows,
     }
     if not held_out:
