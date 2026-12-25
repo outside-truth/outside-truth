@@ -1,0 +1,51 @@
+# A blank declaration. Replace every <...>; the tool refuses the file until all the numbers are filled in.
+# Names in braces are not blanks: the tool fills them in. {python} is the interpreter that runs it.
+# Paths are relative to this file's folder.
+
+[truth]
+name = "<name of the truth>"
+source = "<where it is published>"
+version = "<its version or date>"
+established_by = "<who established it>"
+does_not_cover = ["<where it does not apply>"]
+# The folder with the truth's files.
+directory = "<truth folder>"
+# Your reader. It writes the expected answers to {cases} and the bare inputs into {inputs}.
+read = ["{python}", "<reader script>", "{truth}", "{cases}", "{inputs}"]
+
+# Repeat this table for each file. The sha256 is that of the file you were given.
+[[truth.file]]
+path = "<truth file>"
+url = "<its https address>"
+sha256 = "<its sha256>"
+
+# Leave this table out if the truth is too small to hold a part back.
+[held_out]
+match = ["<pattern of held-out cases>"]
+reason = "<why these cases>"
+
+[compare]
+# <why this tolerance>
+relative_tolerance = <relative tolerance>
+absolute_tolerance = <absolute tolerance>
+
+[measure]
+minimum_cases = <minimum cases>
+
+# Repeat this table for each class. Every case must be in exactly one; * matches anything.
+[[class]]
+name = "<class name>"
+match = ["<pattern of its cases>"]
+
+[bind]
+# What the result depends on and no command names: imported files, for example.
+files = ["<bound file>"]
+
+[bind.tools]
+python = ["{python}", "--version"]
+
+# Repeat this table for each step. An earlier step writes under {work}/, the last one writes {results}.
+[[pipeline.main.step]]
+name = "<step name>"
+command = ["{python}", "<step script>", "{inputs}", "{results}"]
+output = "{results}"

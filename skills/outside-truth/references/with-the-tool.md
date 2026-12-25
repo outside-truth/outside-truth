@@ -4,17 +4,22 @@ The tool does steps 3 to 5 of the skill from a declaration file. The rules of th
 
 ## Declare the truth
 
-Write the declaration before the first run. Start from `examples/nist-strd/truth.toml` in the
-outside-truth repository, which is commented. Put in it the tolerance, the classes, the minimum number
-of cases, the held-out part and what the truth does not cover.
+Copy [assets/declaration.toml](../assets/declaration.toml) into the project as `truth.toml` before the first
+run, and fill in every `<...>`. The truth's files must be inside the folder that holds it. Then write two
+small programs that the declaration names:
+
+- **The reader** splits the truth's files. It writes the expected answers to `{cases}`, a JSON object from
+  case name to value, and the bare inputs into the folder `{inputs}`. Never let it pass an answer to the
+  pipeline. Check a few of its answers against the truth's files by eye.
+- **The last step** writes the pipeline's answers to `{results}`, a JSON object with the same case names.
 
 Read a declaration you did not write before you use it: `measure`, `break` and `check` run commands that it names.
 
-A file is bound without being listed only if a word of a command is exactly its path, it is inside the
-declaration's folder, and the path is written relative to that folder. List everything else that the
-result depends on under `[bind]`: imported files, the files of a folder that a command names, a file
-named inside `sh -c "..."` or `--option=file`, and the versions of libraries and programs. A file outside
-the folder, or one named by an absolute path, is not bound.
+A file inside the declaration's folder is bound without being listed if a word of a command is exactly
+its path, written relative to that folder. List everything else that the result depends on under `[bind]`:
+imported files, the files of a folder that a command names, a file named inside `sh -c "..."` or
+`--option=file`, and the versions of libraries and programs. A file outside the folder is bound only if
+you list it there, by a relative path such as `../shared/table.csv`.
 
 ## Run it
 
