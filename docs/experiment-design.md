@@ -42,8 +42,8 @@ How many of the selected faults can the reference data reveal, through a certifi
 exactly? If the share is too small for "helps" to be shown, no model is run. The screening is then the result: "the
 reference data used here reveal X of N". The threshold is computed and published before the screening.
 
-This outcome is quite possible. I have read four real, fixed faults closely. By my reading, not by a run, the data
-could perhaps reveal two: one only through a derived value, and only as a small error.
+This outcome is quite possible. In a first look, made with coding agents, four real faults were read; by that reading,
+and not by a run, the data could perhaps reveal two. One of them shows only through a derived value, as a small error.
 
 ## How large
 
@@ -55,7 +55,8 @@ For each comparison, take the faults that exactly one of the two conditions caug
 | 24 | 8% | 57% | 93% |
 | 40 | 22% | 89% | over 99% |
 
-Assumed: independent faults, and the default alone and the placebo alone each catch another 5%. If the placebo also
+Every catch rate here is an assumption, not a measurement: the 20, 40 and 60%, and the 5% that the default alone and the
+placebo alone each catch besides. Faults are assumed to be independent. If the placebo also
 catches half of the method's gain over the default, 57% falls to 14%, and 89% to 36%.
 
 ## Still open
@@ -71,9 +72,10 @@ To be settled with an independent reviewer before anything is frozen:
 
 ## What it cannot show
 
-- Anything about other models, other fields or whole pipelines. The routines are small, and NIST's data are unusually good.
+- Anything about other models, other fields or whole pipelines. The routines are small.
 - That a truth exists for a given problem. Here it is already in the folder.
-- Whether the skill or the tool made the difference. The experiment is not sized to separate them.
+- Whether the skill or the tool made the difference. The experiment is not sized to separate them, and no
+  chance was computed for that.
 - Whether the model remembered NIST's values or the bugs. Both are public.
 
 ## Prior studies
