@@ -34,8 +34,11 @@ Agree these with the researcher before the first run, and do not change them aft
 - the minimum number of cases for a class;
 - the held-out part.
 
-List under `[bind]` whatever the result depends on and no command names as a separate word: imported
-files, the contents of folders, and the versions of libraries and programs.
+A file is bound without being listed only if a word of a command is exactly its path, it is inside the
+declaration's folder, and the path is written relative to that folder. List everything else that the
+result depends on under `[bind]`: imported files, the files of a folder that a command names, a file
+named inside `sh -c "..."` or `--option=file`, and the versions of libraries and programs. A file outside
+the folder, or one named by an absolute path, is not bound.
 
 ## 3. Measure, and break
 

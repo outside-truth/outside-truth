@@ -20,7 +20,7 @@ dependencies.
 
 The example runs a small statistics pipeline against three of NIST's
 [Statistical Reference Datasets](https://www.itl.nist.gov/div898/strd/), whose answers NIST certified.
-Every output below was produced by the command above it, on an Apple M4 Pro with macOS 27.3 with Python 3.14.7.
+Every output below was produced by the command above it, on an Apple M4 Pro with macOS 27.3 and Python 3.14.7.
 The commands take less than five seconds in total there, once the environment is installed.
 
 ```bash
@@ -173,8 +173,9 @@ There are two verdicts:
 - **NOT REPORTED**: no later step did, whatever came out: a step that wrote no output, results that
   cannot be read, missing answers, or a full result.
 
-If the output was never cut, because a step failed before that, the output was empty or there is only
-one step, there is no verdict: `break` stops and exits with status 2. The sound pipeline reports the cut:
+If the output was never cut, because a step failed before that, the output was empty, a linked folder
+puts it outside the run's work folder or there is only one step, there is no verdict: `break` stops and
+exits with status 2. The sound pipeline reports the cut:
 
 ```bash
 uv run outside-truth break examples/nist-strd/truth.toml --pipeline sound
@@ -211,7 +212,8 @@ Start from [examples/nist-strd/truth.toml](examples/nist-strd/truth.toml), which
 2. a small reader that splits them into expected answers (a JSON object, case name to value) and the
    bare inputs;
 3. the pipeline as a list of steps, each a command and the file it writes under `{work}/`, a folder that
-   is new for each run. The last one writes `{results}`, a JSON object with an answer per case;
+   is new for each run. The last one writes `{results}`, a JSON object with an answer per case. Two steps
+   with the same `output` are refused, so a step that updates a file in place needs a new output name;
 4. under `[bind]`, whatever else the result depends on.
 
 A word of a command (the reader's or a step's) that is exactly the path of a file inside the
@@ -224,7 +226,8 @@ report is bound to.
 runs its version commands under `[bind.tools]`. Read one you did not write before you use it. `fetch`
 runs none of them and never replaces a file that is there. It writes only inside the declaration's
 folder, where every folder and file name on the way must be plain: ASCII letters, digits, `_`, `.`, `-`,
-`+` and spaces, starting with a letter, a digit or `_`, and not ending in a dot or a space.
+`+` and spaces, starting with a letter, a digit or `_`, and not ending in a dot or a space. The truth's
+files must have such names for every command, not only for `fetch`.
 
 Exit status: 0, nothing wrong was found; 1, an error, a stale report or a cut that no step reported was
 found; 2, the tool could not tell, which includes a pipeline that failed and a run that measured no class.
@@ -277,8 +280,7 @@ The files are downloaded from NIST and checked against a pinned sha256. They are
 repository: they belong to a NIST Standard Reference Database (SRD 140,
 [doi:10.18434/T43G6C](https://doi.org/10.18434/T43G6C)), and NIST's
 [terms](https://www.nist.gov/open/license) allow for copyright in such databases, unlike in most of
-its other data. NIST does not endorse
-this tool.
+its other data. NIST does not endorse this tool.
 
 ## Licence
 
