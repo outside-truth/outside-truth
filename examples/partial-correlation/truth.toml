@@ -1,0 +1,119 @@
+# What this example checks, against what, and where that check stops. See README.md beside it.
+# `{python}` is the interpreter that runs outside-truth. The other names in braces are folders and
+# files that a run fills in.
+
+[truth]
+name = "partial correlations derived from NIST StRD linear regressions"
+source = "https://www.itl.nist.gov/div898/strd/lls/lls.shtml"
+version = "SRD 140, data last updated 2003"
+established_by = "NIST, for the estimates and standard errors; the partial correlations follow by an identity and are not printed by NIST"
+does_not_cover = [
+  "p-values, confidence intervals, semi-partial or rank correlations, or missing values",
+  "typical studies: the Wampler sets are generated from powers of one variable, as a stress test",
+  "how often real analyses are affected: the cases of one dataset share one matrix, and we chose the datasets",
+  "correlations of about 0.00000005 or less, such as Wampler5's x1 and x2: an answer of 0 would pass",
+]
+directory = "data"
+# Derives the expected answers ({cases}) from NIST's files, and writes the bare data ({inputs}).
+read = ["{python}", "read_partial_correlations.py", "{truth}", "{cases}", "{inputs}"]
+
+[[truth.file]]
+path = "Longley.dat"
+url = "https://www.itl.nist.gov/div898/strd/lls/data/LINKS/DATA/Longley.dat"
+sha256 = "fc4b0c824f8f0b834eb8e7d1c4c7e0b3cebdd7987bcb085e8f5e1007582480ea"
+
+[[truth.file]]
+path = "Wampler3.dat"
+url = "https://www.itl.nist.gov/div898/strd/lls/data/LINKS/DATA/Wampler3.dat"
+sha256 = "c5b025f6ebf0365de92d80e478ad826b01a6dfdafb71964ea8bae7eec993ce53"
+
+[[truth.file]]
+path = "Wampler4.dat"
+url = "https://www.itl.nist.gov/div898/strd/lls/data/LINKS/DATA/Wampler4.dat"
+sha256 = "dcff32075a52ecf31af70dad340776237544b1a29b5034a40f8b3e6b607cf9c1"
+
+[[truth.file]]
+path = "Wampler5.dat"
+url = "https://www.itl.nist.gov/div898/strd/lls/data/LINKS/DATA/Wampler5.dat"
+sha256 = "c4e260a6638db61287bfea75a2dd3b324c86c5d40931ddc6d8fab0c0305ffa39"
+
+[held_out]
+match = ["wampler5.*"]
+reason = "A fix is not to be tuned on the dataset with the widest range of scales. Here this only shows the mechanism: we had seen all the results."
+
+[compare]
+# Right to seven decimal places. That is the precision to which pingouin's own tests, at 0.6.0,
+# compare partial_corr with an R package. It was chosen after the results had been seen.
+relative_tolerance = 0.0
+absolute_tolerance = 5e-8
+
+[measure]
+minimum_cases = 5
+
+[[class]]
+name = "Longley, as in NIST's file"
+match = ["longley.*"]
+
+# The same data with thousands and millions written out. The answers do not change.
+[[class]]
+name = "Longley, rescaled by us to people and dollars"
+match = ["longley_base_units.*"]
+
+[[class]]
+name = "Wampler3"
+match = ["wampler3.*"]
+
+[[class]]
+name = "Wampler4"
+match = ["wampler4.*"]
+
+[[class]]
+name = "Wampler5"
+match = ["wampler5.*"]
+
+[bind]
+# The steps' files are words of their commands, so they are bound already. This one is not.
+files = ["pipeline/versions.py"]
+
+[bind.tools]
+python = ["{python}", "--version"]
+"pingouin 0.6.0 and what it runs with" = [
+  "uv", "run", "--quiet", "--isolated", "--no-project", "--no-build", "--python", "3.14",
+  "--with-requirements", "requirements.txt", "--with", "pingouin==0.6.0",
+  "python", "pipeline/versions.py",
+]
+"pingouin 0.6.1 and what it runs with" = [
+  "uv", "run", "--quiet", "--isolated", "--no-project", "--no-build", "--python", "3.14",
+  "--with-requirements", "requirements.txt", "--with", "pingouin==0.6.1",
+  "python", "pipeline/versions.py",
+]
+
+# The last release with the bug, which is in the package since 0.4.0.
+[[pipeline.pingouin-0-6-0.step]]
+name = "design"
+command = ["{python}", "pipeline/design.py", "{inputs}", "{work}/table.csv"]
+output = "{work}/table.csv"
+
+[[pipeline.pingouin-0-6-0.step]]
+name = "correlate"
+command = [
+  "uv", "run", "--quiet", "--isolated", "--no-project", "--no-build", "--python", "3.14",
+  "--with-requirements", "requirements.txt", "--with", "pingouin==0.6.0",
+  "python", "pipeline/correlate.py", "{work}/table.csv", "{results}",
+]
+output = "{results}"
+
+# The release with the fix. Everything else is the same.
+[[pipeline.pingouin-0-6-1.step]]
+name = "design"
+command = ["{python}", "pipeline/design.py", "{inputs}", "{work}/table.csv"]
+output = "{work}/table.csv"
+
+[[pipeline.pingouin-0-6-1.step]]
+name = "correlate"
+command = [
+  "uv", "run", "--quiet", "--isolated", "--no-project", "--no-build", "--python", "3.14",
+  "--with-requirements", "requirements.txt", "--with", "pingouin==0.6.1",
+  "python", "pipeline/correlate.py", "{work}/table.csv", "{results}",
+]
+output = "{results}"
