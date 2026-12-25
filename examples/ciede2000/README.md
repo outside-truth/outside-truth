@@ -1,14 +1,26 @@
-# A real bug: the colour difference in blessed 1.52.0
+# A real bug: the colour difference in blessed, up to 1.52.0
 
 [blessed](https://github.com/jquast/blessed) is a Python library for terminal programs, not research
 software. To show a colour on a terminal that has few colours, it picks a close one, by default with
 CIEDE2000, a standard formula for how different two colours look.
 
-Release 1.52.0 computed that formula wrongly. It took hue angles in radians and used them as degrees, and
-two other terms differed from the published formula. A user reported it in
-[issue 424](https://github.com/jquast/blessed/issues/424) and wrote the fix,
-[pull request 425](https://github.com/jquast/blessed/pull/425). The maintainer merged it and released it in
-1.53.0 on the same day, 20 November 2026. The package now tests all 34 published pairs.
+Up to release 1.52.0, blessed computed that formula wrongly. It used hue angles in radians as if they were
+degrees, and several other terms also differed from the published formula.
+
+- **Since when.** The function has been in the package since 1.17.0, of January 2020, and was the default from
+  the start. Its code was tidied over the years, but each version in the
+  [file's history](https://github.com/jquast/blessed/commits/1.52/blessed/color.py) up to 1.52.0 gives the same
+  wrong answers on the pairs below.
+- **Report and fix.** [Issue 321](https://github.com/jquast/blessed/issues/321) described a symptom in November
+  2025: swapping the two colours changed the distance. The formula was reported in
+  [issue 424](https://github.com/jquast/blessed/issues/424) and fixed in
+  [pull request 425](https://github.com/jquast/blessed/pull/425), released in 1.53.0 on 20 November 2026.
+- **An outside truth, adopted by the project.** The fix first came with three of the published pairs as a test.
+  A reviewer [asked for published values](https://github.com/jquast/blessed/pull/425#discussion_r4570049158) in
+  place of another test, which repeated the formula it was testing. All 34 pairs followed.
+- **How much it mattered.** Little, in the maintainer's view: the changelog speaks of "small mathematics errors",
+  and he called the corrected result
+  ["imperceptibly different"](https://github.com/jquast/blessed/pull/425#issuecomment-6880015510).
 
 **This tool did not find the bug.** Run on the release before the fix, it reports it.
 
@@ -93,10 +105,9 @@ declared minimum of five, so they get no rate.
 ## Why the package's tests missed it
 
 The [colour tests of 1.52](https://github.com/jquast/blessed/blob/1.52/tests/test_color.py) passed. They ask
-that equal colours have distance 0 and that different colours have a distance above 0. Where they ask for one
-exact terminal colour, the colour they start from is itself in the palette, so its distance is 0. Elsewhere
-they accept a range. All of that also holds for a wrong formula. A slightly wrong choice of terminal colour can
-be hard to see, too. What was missing was a number from outside.
+that equal colours have distance 0 and that different colours have a distance above 0. Where they compute
+distances and ask for one exact terminal colour, the colour they start from is itself in the palette, so its
+distance is 0. Elsewhere they accept a range. All of that also holds for a wrong formula. What was missing was a number from outside.
 
 ## What this does not show
 
@@ -105,29 +116,17 @@ be hard to see, too. What was missing was a number from outside.
 - **The conversion from RGB is not checked.** `dist_cie2000` takes RGB, and the pairs are in Lab. The
   [first step](pipeline/squared_differences.py) replaces the package's `rgb_to_lab` with a function that
   hands the values through. The project's own new test does the same.
-- **Nothing about the colours that a user saw.** Whether blessed picked a different terminal colour was not
-  measured.
+- **Nothing about the colours that a user saw.** This example does not measure whether blessed picked a
+  different terminal colour.
 - **The held-out part was not blind.** The results on all 34 pairs were known before the classes and the
   tolerance were written down. The tolerance decides one case: pair 34 is off by 0.00006 in 1.52.0. With the
   tolerance of 0.0001 in the package's new test, 33 of 34 would be wrong instead of 34.
+- **Two pairs lie on a jump of the formula.** In pairs 10 and 14 the hues are 180 degrees apart, so a last-digit
+  difference between two systems could change their answers. No such difference was seen.
 - **The truth is the authors' own computation.** They believe that it is correct, and they say that it is not
   an official implementation by the CIE, the body that published the formula.
 
-## A step cut short
-
-The first step asks blessed for squared differences, and the second takes the square roots.
-
-```bash
-uv run outside-truth break examples/ciede2000/truth.toml --pipeline blessed-1-53-0
-```
-
-```
-Pipeline:  blessed-1-53-0, each step's output but the last cut to half in turn
-
-  squared differences (447 of 907 bytes kept): reported as a failure
-      step differences: exit status 1: the table is cut short: its closing count is missing or wrong
-  differences: not cut, because no step reads its output afterwards
-```
+`break` works here as in the [NIST example](../../README.md#a-step-cut-short), and shows nothing new.
 
 ## The data
 
