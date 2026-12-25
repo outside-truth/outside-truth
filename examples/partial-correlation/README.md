@@ -59,11 +59,12 @@ uv run outside-truth measure examples/partial-correlation/truth.toml --pipeline 
   Longley, rescaled by us to people and dollars  6 of 6 wrong (100%), 95% interval 54% to 100%
   Wampler3                                       1 of 5 wrong (20%), 95% interval 0.51% to 72%
   Wampler4                                       0 of 5 wrong (0%), 95% interval 0% to 52%
-  Wampler5                                       not measured: 0 cases in this part and 5 in the other, the minimum is 5
+  Wampler5                                       no cases, 5 more held out; no rate, the minimum is 5 cases
 ```
 
 ```bash
-uv run outside-truth measure examples/partial-correlation/truth.toml --pipeline pingouin-0-6-1
+uv run outside-truth measure examples/partial-correlation/truth.toml --pipeline pingouin-0-6-1 \
+  --against pingouin-0-6-0.report.json
 ```
 
 ```
@@ -71,7 +72,10 @@ uv run outside-truth measure examples/partial-correlation/truth.toml --pipeline 
   Longley, rescaled by us to people and dollars  0 of 6 wrong (0%), 95% interval 0% to 46%
   Wampler3                                       0 of 5 wrong (0%), 95% interval 0% to 52%
   Wampler4                                       0 of 5 wrong (0%), 95% interval 0% to 52%
-  Wampler5                                       not measured: 0 cases in this part and 5 in the other, the minimum is 5
+  Wampler5                                       no cases, 5 more held out; no rate, the minimum is 5 cases
+…
+Against the earlier pingouin-0-6-0.report.json: 9 became right (longley.x1, longley.x6, longley_base_units.x1, longley_base_units.x2, longley_base_units.x3 and 4 more), 0 became wrong, 0 stayed wrong
+  Also changed: steps correlate: was pingouin==0.6.0, now pingouin==0.6.1, packages pingouin: was 0.6.0, now 0.6.1
 ```
 
 - Wampler3, 4 and 5 are NIST's generated sets, powers of one variable. In absolute terms the errors of 0.6.0 there

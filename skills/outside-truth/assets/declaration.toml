@@ -13,7 +13,8 @@ directory = "<truth folder>"
 # Your reader. It writes the expected answers to {cases} and the bare inputs into {inputs}.
 read = ["{python}", "<reader script>", "{truth}", "{cases}", "{inputs}"]
 
-# Repeat this table for each file. The sha256 is that of the file you were given.
+# Repeat this table for each file. The sha256 is that of the file you were given. Leave out `url` if the
+# file has no address of its own.
 [[truth.file]]
 path = "<truth file>"
 url = "<its https address>"

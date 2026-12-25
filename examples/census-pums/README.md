@@ -27,13 +27,13 @@ uv run outside-truth measure examples/census-pums/truth.toml --pipeline sound
 ```
 
 ```
-  person estimates         0 of 20 wrong (0%), 95% interval 0% to 17%
-  person standard errors   0 of 20 wrong (0%), 95% interval 0% to 17%
-  housing estimates        0 of 12 wrong (0%), 95% interval 0% to 26%
-  housing standard errors  0 of 12 wrong (0%), 95% interval 0% to 26%
+  person estimates         0 of 20 wrong, 20 more held out (0%), 95% interval 0% to 17%
+  person standard errors   0 of 20 wrong, 20 more held out (0%), 95% interval 0% to 17%
+  housing estimates        0 of 12 wrong, 12 more held out (0%), 95% interval 0% to 26%
+  housing standard errors  0 of 12 wrong, 12 more held out (0%), 95% interval 0% to 26%
 ```
 
-That is Wyoming. With `--held-out`, for Vermont, the four lines are the same.
+That is Wyoming. With `--held-out`, for Vermont, the counts are the same.
 
 ## A planted fault that the estimates do not show
 
@@ -44,10 +44,10 @@ uv run outside-truth measure examples/census-pums/truth.toml --pipeline planted-
 ```
 
 ```
-  person estimates         0 of 20 wrong (0%), 95% interval 0% to 17%
-  person standard errors   17 of 20 wrong (85%), 95% interval 62% to 97%
-  housing estimates        0 of 12 wrong (0%), 95% interval 0% to 26%
-  housing standard errors  12 of 12 wrong (100%), 95% interval 74% to 100%
+  person estimates         0 of 20 wrong, 20 more held out (0%), 95% interval 0% to 17%
+  person standard errors   17 of 20 wrong, 20 more held out (85%), 95% interval 62% to 97%
+  housing estimates        0 of 12 wrong, 12 more held out (0%), 95% interval 0% to 26%
+  housing standard errors  12 of 12 wrong, 12 more held out (100%), 95% interval 74% to 100%
 ```
 
 The other three standard errors are zero, and half of zero is still right.
