@@ -2,7 +2,9 @@ name: checks
 
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -27,7 +29,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-26]
+        # In a private repository a macOS minute costs ten times as much as an Ubuntu one, so pull
+        # requests there run on Ubuntu only. In a public one they run on both.
+        os: ${{ fromJSON(github.event_name == 'pull_request' && github.event.repository.visibility != 'public' && '["ubuntu-24.04"]' || '["ubuntu-24.04", "macos-26"]') }}
         python: ["3.11", "3.14"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
