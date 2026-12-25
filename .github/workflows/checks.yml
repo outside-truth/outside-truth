@@ -66,9 +66,10 @@ jobs:
           fetch nist-strd "NIST"
           fetch ciede2000 "The University of Rochester"
           fetch partial-correlation "NIST"
+          fetch census-pums "The US Census Bureau"
 
-      # This comes before the tests: `measure` leaves the packages of the last two examples in uv's
-      # cache, and their tests are skipped without them.
+      # This comes before the tests: `measure` leaves the examples' packages in uv's cache, and
+      # their tests are skipped without them.
       - name: The examples' demonstrations
         run: |
           expect() {
@@ -102,9 +103,18 @@ jobs:
           expect 1 "people and dollars  6 of 6 wrong" measure $correlation --pipeline pingouin-0-6-0
           expect 0 "people and dollars  0 of 6 wrong" measure $correlation --pipeline pingouin-0-6-1
 
+          census=examples/census-pums/truth.toml
+          expect 0 "0 of 20 wrong" measure $census --pipeline sound
+          expect 1 "housing standard errors  12 of 12 wrong" measure $census --pipeline planted-scale
+          expect 1 "NOT REPORTED" break $census --pipeline planted-no-count-check
+
+      # The two tests left out here need several hundred MB of packages. optics.yml runs them.
       - name: Tests, none skipped
         run: |
-          uv run pytest | tee "$RUNNER_TEMP/pytest.txt"
+          optics=examples/lens-aberrations/test_lens_aberrations.py
+          uv run pytest \
+            --deselect $optics::test_release_0_6_1_is_wrong_in_colour_only \
+            --deselect $optics::test_release_0_6_3_agrees_everywhere | tee "$RUNNER_TEMP/pytest.txt"
           if grep -E '[0-9]+ skipped' "$RUNNER_TEMP/pytest.txt"; then
             echo "::error::Some tests were skipped."
             exit 1
