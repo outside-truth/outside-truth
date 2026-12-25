@@ -149,3 +149,10 @@ def test_a_crash_is_not_a_finding(measured, capsys):
     report.write_text(json.dumps(held))
     assert main(["check", str(report)]) == 2
     assert "Traceback" in capsys.readouterr().err
+
+
+def test_a_report_in_the_old_format_is_refused(measured, capsys):
+    _, report = measured
+    report.write_text(json.dumps(json.loads(report.read_text()) | {"format": 1}))
+    assert main(["check", str(report)]) == 2
+    assert "its format is 1, not 2; measure again" in capsys.readouterr().err

@@ -17,11 +17,16 @@ from .declaration import Declaration, DeclarationError, load, plain_place
 from .running import PipelineFailed, TruthError, read_truth, run_pipeline, sha256
 from .scoring import score
 
-FORMAT = 1
+FORMAT = 2
 
 
 def percent(rate: float) -> str:
     return f"{100 * rate:.2g}%" if 0 < rate < 0.1 else f"{100 * rate:.0f}%"
+
+
+def few(names: list[str]) -> str:
+    more = f" and {len(names) - 5} more" if len(names) > 5 else ""
+    return ", ".join(names[:5]) + more
 
 
 def describe(row: dict[str, Any]) -> str:
@@ -55,6 +60,8 @@ def print_report(declaration: Declaration, report: dict[str, Any]) -> None:
         print(f"Held out because: {declaration.held_out_reason}")
     for group in ("files", "tools"):
         print(f"Bound {group}: {', '.join(report['bound'][group]) or 'none'}")
+    if report["not_bound"]:
+        print(f"Imported but not bound, so `check` cannot see a change: {few(report['not_bound'])}")
     print("The intervals treat the cases as independent draws. This truth does not cover:")
     for gap in declaration.does_not_cover:
         print(f"  - {gap}")
@@ -103,8 +110,8 @@ def measure(args: argparse.Namespace) -> int:
         expected, inputs = read_truth(declaration, Path(work))
         declaration.split(expected)
         answers = run_pipeline(declaration, steps, inputs, Path(work) / "run")
-        imported = binding.imported(declaration.root, Path(work))
-    now = binding.bind(declaration, strict=False, also=imported)
+        inside, packages = binding.imported(declaration.root, Path(work))
+    now = binding.bind(declaration, strict=False, also=inside)
     listed = {name: now["files"].get(name) for name in bound["files"]}
     if changed := binding.changes(bound, now | {"files": listed}):
         raise PipelineFailed(f"changed while the pipeline ran: {'; '.join(changed)}")
@@ -114,7 +121,8 @@ def measure(args: argparse.Namespace) -> int:
         "declaration": Path(os.path.relpath(declaration.path, path.resolve().parent)).as_posix(),
         "pipeline": pipeline,
         **score(declaration, expected, answers, args.held_out),
-        "bound": now,
+        "bound": (bound := now | {"packages": packages}),
+        "not_bound": binding.not_bound(bound),
     }
     path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print_report(declaration, report)
@@ -131,7 +139,7 @@ def check(args: argparse.Namespace) -> int:
     try:
         report = json.loads(args.report.read_text(encoding="utf-8"))
         if report["format"] != FORMAT:
-            raise ValueError(f"format {report['format']}, not {FORMAT}")
+            raise ValueError(f"its format is {report['format']}, not {FORMAT}; measure again")
         path, held = args.report.resolve().parent / report["declaration"], report["bound"]
     except (OSError, ValueError, KeyError, TypeError) as error:
         raise DeclarationError(f"{args.report} is not a report: {error!r}") from None
@@ -140,7 +148,9 @@ def check(args: argparse.Namespace) -> int:
     also = [declaration.root / name for name in held["files"]]
     now = binding.bind(declaration, strict=False, also=also)
     if not (changed := binding.changes(held, now)):
-        print("current: nothing the report is bound to has changed")
+        print("current: nothing the report is bound to has changed; the numbers were not checked")
+        if report["not_bound"]:
+            print(f"Not bound, though the run imported them: {few(report['not_bound'])}")
         return 0
     print("stale: this report does not hold for what is here now")
     for line in changed:

@@ -7,7 +7,9 @@ import re
 import subprocess
 import sys
 import tempfile
+from collections import defaultdict
 from collections.abc import Iterable
+from importlib.metadata import distributions
 from pathlib import Path
 from typing import Any
 
@@ -16,6 +18,7 @@ from .declaration import Declaration, DeclarationError
 from .running import fill, fresh, sha256
 
 INSTALLED = re.compile("(.*/(?:site|dist)-packages/)(.*)")
+STANDARD = re.compile(r"/lib(64)?/python3\.\d+t?/")
 
 
 def _files(declaration: Declaration, strict: bool) -> set[Path]:
@@ -58,17 +61,40 @@ def _version(name: str, command: list[str], root: Path, strict: bool) -> str:
     return f"unknown: {reason}"
 
 
-def imported(root: Path, work: Path) -> set[Path]:
-    """The Python files in the declaration's folder that a run imported, from their compiled copies.
+def imported(root: Path, work: Path) -> tuple[set[Path], dict[str, str]]:
+    """The Python files in the folder that a run imported, and each package from elsewhere.
 
-    Python left each copy at its source's own path, under one of the run's `bytecode` folders.
+    Python left a compiled copy of each file at the file's own path, under one of the run's
+    `bytecode` folders. Its standard library and what it runs at every start are left out.
     """
-    inside = set()
+    inside, elsewhere, versions = set(), defaultdict(set), {}
     for copy in work.glob("*bytecode/**/*.pyc"):
         source = Path("/", *copy.relative_to(work).parts[1:-1], copy.name.split(".")[0] + ".py")
-        if source.is_relative_to(root) and not INSTALLED.match(str(source)):
+        if installed := INSTALLED.match(str(source)):
+            elsewhere[installed[1]].add(installed[2])
+        elif source.is_relative_to(root):
             inside.add(source)
-    return inside
+        elif not STANDARD.search(str(source)) and work.name not in source.parts:
+            top = source
+            while any(copy.parent.glob("__init__.*.pyc")):
+                copy, top = copy.parent, top.parent
+            elsewhere[str(top.parent)].add(top.name)
+    for folder, names in elsewhere.items():
+        for package in distributions(path=[folder]):
+            if own := names & {str(f) for f in package.files or ()}:
+                versions[package.name] = package.version
+                names -= own
+        for name in {name.split("/")[0].removesuffix(".py") for name in names}:
+            if not name.startswith("_") and name not in ("sitecustomize", "outside_truth"):
+                versions[name] = "no version"
+    return inside, dict(sorted(versions.items()))
+
+
+def not_bound(bound: dict[str, dict[str, str]]) -> list[str]:
+    """The packages that no version command names, neither in its own name nor in its output."""
+    said = " ".join([*bound["tools"], *bound["tools"].values()]).lower().replace("_", "-")
+    plain = {name: re.escape(name.lower().replace("_", "-")) for name in bound["packages"]}
+    return [name for name in plain if not re.search(rf"\b{plain[name]}\b", said)]
 
 
 def bind(
