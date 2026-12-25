@@ -8,7 +8,7 @@ open part was scored.
 | [pingouin 0.6.0](partial-correlation-pingouin-0-6-0.json) | 1 | Longley, as in NIST's file: 2 of 6 wrong; Longley, rescaled by us to people and dollars: 6 of 6 wrong; Wampler3: 1 of 5 wrong; Wampler4: 0 of 5 wrong |
 | [pingouin 0.6.1](partial-correlation-pingouin-0-6-1.json) | 0 | the same four classes, none wrong |
 
-Both were made on 25 December 2026 at commit 9edc4e365c11fb83c5866d2befb487a6cf5d14d2, on an Apple M4 Pro with macOS 27.3
+Both were made on 25 December 2026 at commit 023b04cb94b0e292da1ab0e8c2d4b1ed34b4d7ca, on an Apple M4 Pro with macOS 27.3
 and Python 3.14.7. The expected values in the first are [derived](../../examples/partial-correlation/README.md#the-truth);
 NIST does not print them.
 
@@ -22,7 +22,8 @@ uv run outside-truth measure examples/ciede2000/truth.toml --pipeline blessed-1-
 For another example, change the path. Its declaration, `truth.toml`, names its pipelines.
 
 **A report repeats the truth's value for every wrong case**, unless the part is held out. So we do not publish the reports on
-the colour pairs, whose authors state no licence. Look at your truth's terms before you publish a report of your own.
+the colour pairs, whose authors state no licence. It also holds the commands and the names of all scored
+cases. Look at all this, and at your truth's terms, before you publish a report of your own.
 
 ## If `check` says "stale"
 
