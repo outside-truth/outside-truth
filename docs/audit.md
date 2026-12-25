@@ -1,7 +1,8 @@
 # What existing verification skills ask a coding agent to do
 
-**First version, 25 December 2026.** Written with a coding agent. Corrections are welcome, above all from
-the authors of the skills listed here: please [open an issue](https://github.com/outside-truth/outside-truth/issues).
+**First version, 25 December 2026.** Coding agents did all of this: the searching, the choice of files, the
+reading and the sorting. No person has checked it. Corrections are welcome, above all from the authors of the
+skills listed here: please [open an issue](https://github.com/outside-truth/outside-truth/issues).
 
 A coding agent can write a pipeline and its tests in one sitting. If both contain the same mistake, the
 tests pass. Outside Truth is built on one answer to this: check the result against a value that neither
@@ -15,13 +16,12 @@ Before adding another skill, we looked at what is already published. We asked th
 
 ## In short
 
-- **The idea is not new.** Of the 17 skills we read, 14 name some reference beyond the code's own output:
-  an analytic solution, a published value, a second implementation or an experiment.
-- **It is usually one option among several.** Six of the 17 require outside evidence for at least one kind
-  of claim. In eight it is an option on a list. Three do not ask for it.
-- **We found no skill among the 17 that tells the agent to stop and ask the researcher for an outside
-  truth before it writes tests**, or to report wrong answers out of cases for each class of result, with an
-  interval. Some come close, and we say which.
+- **The idea is not new.** Of the 17 we read, 14 name some reference beyond the code's own output: an analytic
+  solution, a published value, a second implementation or an experiment. 3 do not.
+- **It is usually one option among several.** 5 of the 17 require an outside truth for at least one kind of
+  claim. In 9 it is an option. The rule we sorted by is below.
+- **None of the 17 tells the agent to stop and ask the researcher when it has no outside truth**, or to report
+  errors per class with an interval. Several do part of it, and we say which.
 - **Several do things better than our own draft skill.** We list them below.
 - **We ran none of them.** This page describes what the files say, not whether they work.
 
@@ -33,41 +33,50 @@ On 25 December 2026 we ran 16 GitHub code searches, 15 over files named `SKILL.m
 "spike-in" with "ground truth", and "NIST" with "StRD". Each search returned at most 30 results. We added
 results from web searches, and one skill that came up in related research the same day.
 
-We then chose 17 files by hand: those closest to checking scientific or numerical results, plus general
-testing skills that address tests written by the same model. **This is a selection, not a census.** Many
-published skills are copies of one another, and we skipped the copies we recognised. A different reader
-would choose a somewhat different set.
+The agent that searched then picked 17 files: those closest to checking scientific or numerical results, plus
+general testing skills that address tests written by the same model. **This is a selection, not a census.**
+Another reader would choose a somewhat different set. Two other agents later read all 17 again, and the table
+was corrected each time.
 
-Links go to the exact version we read. "Changed" is the date of the last commit to that file. Before
-publication we opened every link again, read all 17 files a second time, and corrected the table.
+Many published skills are copies. For each of the 17 we searched GitHub for a sentence from the file, and
+looked for notes on sources in its repository. One file was a copy, and its row now links to the original. Two
+others draw on named sources, which their rows credit. A copy that was reworded could have been missed.
+
+Links go to the exact version we read. "Changed" is the date of the last commit to that file. "Licence" is that
+of the skill's text.
 
 ## The skills
 
-**Outside truth** means a value or measurement that the author of the code, human or agent, did not
-produce.
+An **outside truth** is an expected answer that comes from outside the project: a measurement or experiment, a
+sample of known composition, a certified value, a published result, or another team's program. We sorted each
+file with two questions, in this order:
 
-- **Required**: the skill demands it for at least one kind of claim.
-- **Option**: it is one of several accepted checks.
-- **Not asked**: the skill does not mention it, or relies on something else.
+1. Does it name, as a check, an outside truth or an analytic solution? If not: **not asked**.
+2. Is there a kind of claim for which it accepts nothing but an outside truth? If so: **required**. If something
+   else would also do, such as an analytic or manufactured solution, simulated data, a conservation law or the
+   project's own earlier output: **option**.
+
+An analytic solution counts for the first question and not for the second, because the author of the code often
+works it out.
 
 The table is ordered by that column. It is not a ranking: these skills have different purposes.
 
-| Skill | Changed | Repository licence | What it tells the agent to do | Outside truth |
+| Skill | Changed | Licence | What it tells the agent to do | Outside truth |
 |---|---|---|---|---|
 | [computational-scientist](https://github.com/K-Dense-AI/scientific-agents/blob/9a2fa595ae36f64f29d6dc77de0fac28d0c06f75/scientific-agents/computational-scientist/skills/computational-scientist/SKILL.md) (K-Dense) | 2026-09-29 | MIT | Keep code verification, solution verification and validation apart; match the wording of a claim to its evidence tier | **Required** for the word "validated": an independent experiment |
 | [computational-physics-validation](https://github.com/eightmm/oh-my-science/blob/8810bde9741cceccd7c2d787b57d673dc1c72ffe/authored-skills/computational-physics-validation/SKILL.md) (oh-my-science) | 2026-10-22 | MIT | Give each claim an identifier, a check that could refute it, and a status | **Required** for validation: separate measurements with their uncertainties |
-| [benchmark-and-mms-planner](https://github.com/HeshamFS/materials-simulation-skills/blob/1d00a1dcadb44209e3f47f90e61531193f4802df/skills/verification-validation/benchmark-and-mms-planner/SKILL.md) (materials-simulation-skills) | 2026-12-22 | Apache-2.0 | Plan manufactured solutions, benchmarks and grid refinement, with acceptance criteria | **Required** for the word "validated": an independent reference |
-| [verification](https://github.com/Anselmoo/SpectraFit-Core/blob/6683166abcb0627b370964b0580baebd5138e1e9/.claude/skills/verification/SKILL.md) (SpectraFit-Core) | 2026-09-28 | MIT | Run NIST's certified datasets when files in their test folder change; hold back completion when the reference is biased or missing. For this one project | **Required**: NIST values, with a hook that blocks edits to them; lmfit and jax as cross-checks |
-| [method-benchmarking](https://github.com/allamiro/tamir-agent-skills/blob/e226b1b0a83f1fc5876809ba07186c14363feb12/bioinformatics-skills/skills/method-benchmarking/SKILL.md) (tamir-agent-skills) | 2026-10-14 | Apache-2.0 | Design a fair comparison of methods; state how truth is known for each dataset; report differences with intervals | **Required**, though simulated data counts |
-| [spike-in accuracy evaluation](https://github.com/HolobiomicsLab/asb-skills-metagenomics/blob/c22ba5870689a319dccd7f5772d67a9751d29130/collections/metagenomics/v1/leaves/spike-in-ground-truth-accuracy-evaluation/SKILL.md) (asb-skills) | 2026-09-20 | Apache-2.0; the file says CC-BY-4.0 | Score a method that finds the sources in a metagenome against samples of known composition; report sensitivity and specificity per source | **Required**; says not to use the skill without it |
-| [rseng-testing](https://github.com/fdiblen/rseng-agent-skills/blob/1df405aae571c6f54ac9b0d9ad921269527ddbb6/skills/rseng-testing/SKILL.md) (rseng-agent-skills) | 2026-09-05 | MIT; the file says CC-BY-4.0 | Choose test types; validate analysis code against reference cases and report the agreement as a number | Option, inside the test type "that matters most": published values, analytic solutions, invariants or a trusted earlier program |
+| [verification](https://github.com/Anselmoo/SpectraFit-Core/blob/6683166abcb0627b370964b0580baebd5138e1e9/.claude/skills/verification/SKILL.md) (SpectraFit-Core) | 2026-09-28 | MIT | Run NIST's certified datasets when files in their test folder change; hold back completion when the reference is biased or missing. For this one project | **Required** when its NIST tests change: NIST's certified values, with a hook that blocks edits to them |
+| [spike-in accuracy evaluation](https://github.com/HolobiomicsLab/asb-skills-metagenomics/blob/c22ba5870689a319dccd7f5772d67a9751d29130/collections/metagenomics/v1/leaves/spike-in-ground-truth-accuracy-evaluation/SKILL.md) (asb-skills), drawn from [the SourceApp paper](https://doi.org/10.1021/acs.est.5c03603) | 2026-09-20 | CC BY 4.0 | Score a method that finds the sources in a metagenome against samples of known composition; report sensitivity and specificity per source | **Required**; says not to use the skill without it |
+| [statistical-software-qa](https://github.com/Data-Wise/claude-plugins/blob/7a3dd42a8e8de88033251a00b29d740b83064c4b/statistical-research/skills/implementation/statistical-software-qa/skill.md) (Data-Wise claude-plugins). We found it as an identical copy in [Auto-Empirical-Research-Skills](https://github.com/brycewang-stanford/Auto-Empirical-Research-Skills) | 2025-12-23 | MIT | Test R packages against published results, other packages and simulations | **Required** before a release: "Reference tests match published results" |
+| [benchmark-and-mms-planner](https://github.com/HeshamFS/materials-simulation-skills/blob/1d00a1dcadb44209e3f47f90e61531193f4802df/skills/verification-validation/benchmark-and-mms-planner/SKILL.md) (materials-simulation-skills) | 2026-12-22 | Apache-2.0 | Plan manufactured solutions, benchmarks and grid refinement, with acceptance criteria | Option: an analytic, published or experimental reference. Without one, "do not call the result validated" |
+| [method-benchmarking](https://github.com/allamiro/tamir-agent-skills/blob/e226b1b0a83f1fc5876809ba07186c14363feb12/bioinformatics-skills/skills/method-benchmarking/SKILL.md) (tamir-agent-skills) | 2026-10-14 | Apache-2.0 | Design a fair comparison of methods; state how truth is known for each dataset; report differences with intervals | Option: spike-ins, mock communities or trusted real data; simulated data also counts |
+| [rseng-testing](https://github.com/fdiblen/rseng-agent-skills/blob/1df405aae571c6f54ac9b0d9ad921269527ddbb6/skills/rseng-testing/SKILL.md) (rseng-agent-skills). The collection is partly adapted from [RSQKit](https://everse.software/RSQKit/) and the [Netherlands eScience Center's guide](https://guide.esciencecenter.nl/) | 2026-09-05 | CC BY 4.0 | Choose test types; validate analysis code against reference cases and report the agreement as a number | Option, inside the test type "that matters most": published values, or analytic solutions, invariants or a trusted earlier program |
 | [correctness-suite](https://github.com/Walsworth-Group/physkit/blob/78626d1e6e765159e808e9feab944900aa336cfa/skills/correctness-suite/SKILL.md) (PhysKit) | 2026-09-27 | MIT | Build a standing set of checks; block a result when the set is failing, empty or out of date | Option: analytic limits, field-standard comparisons |
-| [numerical-verification](https://github.com/e-eight/scicomp-skills/blob/b9eab19ea7ec8589639b0f18d7931de17e91eeda/skills/numerical-verification/SKILL.md) (scicomp-skills) | 2026-09-24 | MIT | Use the strongest available check from a ranked list; then damage the code and confirm that the test fails | Option: closed-form solutions first |
+| [numerical-verification](https://github.com/e-eight/scicomp-skills/blob/b9eab19ea7ec8589639b0f18d7931de17e91eeda/skills/numerical-verification/SKILL.md) (scicomp-skills) | 2026-09-24 | MIT | Use the strongest available check from a ranked list; then damage the code and confirm that the test fails | Option: closed-form solutions first on its list |
 | [scientific-testing](https://github.com/gjbex/scientific-computing-skills/blob/a845a2212286e75a79323be119d06ac38f1bfa7d/skills/scientific-testing/SKILL.md) (scientific-computing-skills) | 2026-06-16 | Apache-2.0 | Choose tolerances; record how reference data was made; say what a test does not prove | Option: analytic cases, otherwise output of "a known-good version" |
 | [rb-tdd-scientific-code](https://github.com/richardmbailey/rb-skills/blob/e68282a66167c2af62ce8b3479d775bd56b9a4a2/rb-tdd-scientific-code/SKILL.md) (rb-skills) | 2026-12-12 | MPL-2.0 | Settle tolerances and benchmark provenance, then write tests first; never weaken a test to make it pass | Option: "trusted fixtures or published results" |
 | [code-verification](https://github.com/Vivk06/evidence-workbench/blob/3ed0b5f5d4b441cd72450c5c398157514fddf719/plugins/sim-validity/skills/code-verification/SKILL.md) (evidence-workbench) | 2026-11-17 | MIT | Test solvers with manufactured or analytic solutions; answer pass, fail or inconclusive | Option: analytic solutions |
 | [numerical-analysis-check](https://github.com/spiral-ai-hq/skills/blob/6f1cf80559768a4e8df0ad6e448567871c99c61c/skills/numerical-analysis-check/SKILL.md) (spiral-ai-hq) | 2026-12-24 | MIT | Check conditioning, stability and convergence; say how many digits to trust | Option: published values "only if the user supplies the source" |
-| [statistical-software-qa](https://github.com/brycewang-stanford/Auto-Empirical-Research-Skills/blob/6838598034615d2f6cfabed5a76c2bffa55297cb/skills/26-Data-Wise-scholar/skills/implementation/statistical-software-qa/SKILL.md) (Auto-Empirical-Research-Skills) | 2026-05-31 | CC BY-SA 4.0 | Test R packages against published results, other packages and simulations | Option: published results |
 | [validate-analysis](https://github.com/schmidt-sciences/viss-agentic-ai-workshop-iss-2026/blob/e42307de5b73a09b67b76e8b02aa82747ad39770/.github/skills/validate-analysis/SKILL.md) (VISS workshop) | 2026-06-16 | MIT | Re-run the analysis; check that reported numbers match, the test suits the design, and no citation is invented | Not asked: it compares the write-up with the plan and a re-run |
 | [test-value](https://github.com/tt-a1i/test-value/blob/2fcf77f8250b74af9a99cd55101f202ac184f31f/SKILL.md) | 2026-11-15 | MIT | Judge whether a test is worth its cost; check whether code and tests share a mistaken assumption | Not asked: its independent basis is requirements, contracts and real failures |
 | [review-cross](https://github.com/DanielMendesSensei/Agent-Verification-Skills/blob/42b4d0fe07f213a04c1814c190b99693e61ea81b/skills/review-cross/SKILL.md) (Agent-Verification-Skills) | 2026-08-14 | MIT | Have a model from another vendor compare the code with its specification, twice; a split verdict is "inconclusive" | Not asked: the specification is the reference and a second model is the judge |
@@ -87,22 +96,32 @@ The table is ordered by that column. It is not a ranking: these skills have diff
   where nobody has certified an answer. Most of the simulation skills here cover them well. We should point
   to them.
 
-## What we did not find
+## What we did not find, and who comes closest
 
-In these 17 files we found no instruction to:
+In these 17 files we found no instruction to do any of the following in full.
 
-- **stop and ask the researcher for an outside truth before writing tests**, and say so in the report if
-  there is none. Closest: rb-tdd-scientific-code settles benchmark provenance before the first test and asks
-  the user about open scientific assumptions. materials-simulation-skills forbids the word "validated" when
-  there is no reference;
-- **report wrong answers out of cases for each class of result, with an interval, and give no rate when a
-  class has too few cases.** Closest: method-benchmarking puts intervals on the difference between two
-  methods and asks how small a difference the test set can show. The spike-in skill reports results per
-  source, without an interval;
-- **cut a pipeline step's output short, and see whether a later step reports it.**
+**Stop and ask the researcher when there is no outside truth, before writing tests.** Closest:
 
-These are the gaps our draft skill and tool try to fill. "Not found in 17 files" does not mean "does not
-exist".
+- K-Dense tells the agent to ask, "before burning core-hours", what independent evidence exists: an analytic
+  solution, a benchmark, an experiment. It does not say to stop if there is none.
+- SpectraFit-Core stops a cycle of work from closing if its reference is biased or missing. That comes after the
+  code is written, and it does not ask anyone. A manufactured solution also counts as a reference.
+- materials-simulation-skills raises a warning when there is no reference, treats warnings as blockers for
+  high-risk claims, and gives adding an independent reference as an example of resolving one.
+- rb-tdd-scientific-code settles where a benchmark comes from before the first test, and asks the user about open
+  scientific assumptions.
+- The spike-in skill says not to use it on samples of unknown composition.
+
+**Report wrong answers out of cases for each class of result, with an interval, and give no rate when a class has
+too few cases.** Closest:
+
+- method-benchmarking puts intervals on the difference between two methods, asks for results by condition, and
+  asks how small a difference the test set can show.
+- The spike-in skill reports results per source, without an interval.
+
+**Cut a pipeline step's output short, and see whether a later step reports it.** We found nothing close.
+
+These are the gaps our draft skill and tool try to fill. "Not found in 17 files" does not mean "does not exist".
 
 ## Does a skill help at all?
 
@@ -117,10 +136,10 @@ scientific code, but we searched for one only briefly.
 
 ## Limits of this audit
 
-- Two passes, both by coding agents, on one day. No person has checked the classification.
+- Coding agents did everything here, on one day. No person has checked the choice or the sorting.
 - We read the main skill files. We mostly did not read the reference files and scripts they point to, which
   may answer some of the gaps above.
-- "Required" and "option" are our judgement of the text, and some cases are close.
+- The two questions leave room for judgement, and some rows are close.
 - Private skills, skills on other platforms and skills in other languages are missing.
 - We are not neutral: we are building a skill in the same area.
 

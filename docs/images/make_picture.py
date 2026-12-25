@@ -64,13 +64,14 @@ def row(y: int, colour: str, mark: str, title: str, text: str) -> str:
 
 def draw(inks: dict[str, str], wrong: list[str]) -> str:
     told = (
-        "blessed 1.52.0 passed its own colour tests. Against published pairs of colours it is "
-        f"wrong on {' and '.join(wrong)}, in the two classes measured."
+        "blessed 1.52.0 passed its own colour tests. Against published pairs of colours it was "
+        f"wrong on {' and '.join(wrong)}, in two kinds of pair. "
+        "Others found the bug, and it is fixed."
     )
     passed = row(104, GOOD, "M-9 1 L-3 7 L9 -6", "Its own colour tests", "passed")
     failed = row(
         *(186, BAD, "M-7 -7 L7 7 M7 -7 L-7 7", "Published pairs of colours"),
-        f"wrong: {' and '.join(wrong)}, in two classes",
+        f"wrong on two kinds: {' and '.join(wrong)}",
     )
     size = 'width="560" height="232" viewBox="0 0 560 232"'
     return f"""<svg xmlns="http://www.w3.org/2000/svg" {size} role="img">
@@ -83,7 +84,7 @@ def draw(inks: dict[str, str], wrong: list[str]) -> str:
     .mark {{ fill: none; stroke: #ffffff; stroke-width: 4; stroke-linecap: round }}
   </style>
   <rect x="1" y="1" width="558" height="230" rx="10" fill="{inks["page"]}" stroke="{inks["edge"]}"/>
-  <text x="30" y="48" class="head">A real bug: blessed 1.52.0</text>
+  <text x="30" y="48" class="head">blessed 1.52.0: others found this bug, now fixed</text>
 {passed}{failed}</svg>
 """
 
