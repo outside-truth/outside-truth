@@ -156,3 +156,19 @@ def test_a_report_in_the_old_format_is_refused(measured, capsys):
     report.write_text(json.dumps(json.loads(report.read_text()) | {"format": 1}))
     assert main(["check", str(report)]) == 2
     assert "its format is 1, not 2; measure again" in capsys.readouterr().err
+
+
+def test_a_report_that_names_an_absolute_path_is_refused(measured, capsys):
+    declaration, report = measured
+    held = json.loads(report.read_text()) | {"declaration": str(declaration)}
+    report.write_text(json.dumps(held))
+    assert main(["check", str(report)]) == 2
+    assert "names its declaration by an absolute path" in capsys.readouterr().err
+
+
+def test_the_declaration_that_was_used_is_said(measured, capsys, monkeypatch):
+    declaration, report = measured
+    monkeypatch.chdir(declaration.parent)
+    capsys.readouterr()
+    main(["check", str(report)])
+    assert capsys.readouterr().out.endswith("Declaration: truth.toml\n")

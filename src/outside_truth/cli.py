@@ -65,8 +65,16 @@ def print_report(declaration: Declaration, report: dict[str, Any]) -> None:
         print(f"  - {gap}")
 
 
+class HttpsOnly(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not newurl.startswith("https://"):
+            raise OSError(f"it leads on to {newurl}, which is not https")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 def fetch(args: argparse.Namespace) -> int:
     declaration = load(args.declaration)
+    urllib.request.install_opener(urllib.request.build_opener(HttpsOnly))
     for f in declaration.files:
         path = declaration.directory / f.path
         if path.is_file() and sha256(path) == f.sha256:
@@ -195,19 +203,22 @@ def measure(args: argparse.Namespace) -> int:
 
 def check(args: argparse.Namespace) -> int:
     report = read_report(args.report)
+    if os.path.isabs(report["declaration"]):
+        raise DeclarationError(f"{args.report} names its declaration by an absolute path")
     declaration, held = load(args.report.resolve().parent / report["declaration"]), report["bound"]
     # What was imported is known only from the report.
     also = [declaration.root / name for name in held["files"]]
     now = binding.bind(declaration, strict=False, pipeline=report["pipeline"], also=also)
-    if not (changed := binding.changes(held, now)):
+    if changed := binding.changes(held, now):
+        print("stale: this report does not hold for what is here now")
+        for line in changed:
+            print(f"  {line}")
+    else:
         print("current: nothing the report is bound to has changed; the numbers were not checked")
         if report["not_bound"]:
             print(f"Not bound, though the run imported them: {few(report['not_bound'])}")
-        return 0
-    print("stale: this report does not hold for what is here now")
-    for line in changed:
-        print(f"  {line}")
-    return 1
+    print(f"Declaration: {os.path.relpath(declaration.path)}")
+    return int(bool(changed))
 
 
 def break_(args: argparse.Namespace) -> int:

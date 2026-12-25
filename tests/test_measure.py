@@ -377,3 +377,14 @@ def test_a_step_runs_a_module_that_an_earlier_step_rewrote_unseen(tmp_path):
     script.write_text("from made import FACTOR\n" + script.read_text())
     status, report = measure(declaration)
     assert (status, rows(report)["many"]["errors"]) == (0, 0)
+
+
+@pytest.mark.parametrize("value", ["inf", "nan", "-1e-6"])
+@pytest.mark.parametrize("key", ["relative_tolerance", "absolute_tolerance"])
+def test_a_tolerance_that_is_no_size_is_refused(tmp_path, capsys, key, value):
+    declaration = write_project(tmp_path / "p", wrong={"many.3": 0.0})
+    text = declaration.read_text().replace("relative_tolerance = 1e-6", "relative_tolerance = 0")
+    text = text.replace("[measure]", "absolute_tolerance = 0\n\n[measure]")
+    declaration.write_text(text.replace(f"{key} = 0", f"{key} = {value}"))
+    assert measure(declaration) == (2, None)
+    assert f"{key} must be a finite number, 0 or more" in capsys.readouterr().err
