@@ -34,6 +34,9 @@ Agree these with the researcher before the first run, and do not change them aft
 - the minimum number of cases for a class;
 - the held-out part.
 
+List under `[bind]` whatever the result depends on and no command names as a separate word: imported
+files, the contents of folders, and the versions of libraries and programs.
+
 ## 3. Measure, and break
 
     outside-truth measure truth.toml
@@ -57,4 +60,5 @@ show the researcher the evidence and let them decide.
 - List every class that reads "not measured", with its reason. Do not lend it a neighbour's rate.
 - Say what the truth does not cover, and that a good score on it is not proof for other data.
 - After any change run `outside-truth check REPORT`. If it says "stale", the old numbers no longer
-  hold: measure again or say that they are out of date.
+  hold: measure again or say that they are out of date. "Current" covers only what the report is bound
+  to, which `measure` prints. If something else changed, measure again.
