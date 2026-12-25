@@ -1,25 +1,27 @@
 """Draw the picture at the top of the README from a real run.
 
-    uv run outside-truth fetch examples/nist-strd/truth.toml
+    uv run outside-truth fetch examples/ciede2000/truth.toml
     uv run python docs/images/make_picture.py
 
-It runs the easy tests on the planted standard deviation, measures the same pipeline against NIST's
-values, and writes what came out into two SVG files, for a light and a dark page.
+It asks blessed 1.52.0 what that release's own colour tests asked, measures the same release against
+the published pairs, and writes what came out into two SVG files, for a light and a dark page.
 """
 
 import json
 import subprocess
 import sys
 import tempfile
-import xml.etree.ElementTree as ET
 from html import escape
 from pathlib import Path
 
 from outside_truth.cli import main
+from outside_truth.declaration import load
+from outside_truth.running import fill
 
 HERE = Path(__file__).parent
 ROOT = HERE.parent.parent
-EXAMPLE = ROOT / "examples" / "nist-strd"
+EXAMPLE = ROOT / "examples" / "ciede2000"
+RELEASE = "blessed-1-52-0"
 
 INKS = {
     "light": {"page": "#ffffff", "edge": "#d1d9e0", "ink": "#1f2328", "soft": "#59636e"},
@@ -28,29 +30,28 @@ INKS = {
 GOOD, BAD = "#0a8a1e", "#dc3c3d"
 
 
-def easy_tests(folder: Path) -> int:
-    """How many easy tests the planted function was given. All of them must pass."""
-    report = folder / "tests.xml"
-    # The tests run once per function: 0 is the sound one, 1 the planted one.
-    tests = str(EXAMPLE / "test_easy_numbers.py")
-    command = [sys.executable, "-m", "pytest", "-q", tests, "-k", "standard_deviation1"]
-    subprocess.run([*command, f"--junitxml={report}"], cwd=ROOT, stdout=subprocess.DEVNULL)
-    suite = ET.parse(report).getroot().find("testsuite")
-    if suite.get("tests") == "0" or any(
-        int(suite.get(k)) for k in ("failures", "errors", "skipped")
-    ):
-        sys.exit("an easy test did not pass, so the picture would be wrong")
-    return int(suite.get("tests"))
+def own_tests_pass() -> None:
+    """Stop unless the release still passes what its own tests asked of the colour distance."""
+    sys.path.insert(0, str(EXAMPLE))
+    from test_ciede2000_example import OWN_TESTS
+
+    *command, _script = fill(
+        load(EXAMPLE / "truth.toml").tools[RELEASE], {"python": sys.executable}
+    )
+    subprocess.run([*command, "-c", OWN_TESTS], cwd=EXAMPLE, check=True)
 
 
-def wrong_case(folder: Path) -> dict:
-    report = folder / "report.json"
-    command = ["measure", str(EXAMPLE / "truth.toml"), "--pipeline", "planted-variance"]
-    main([*command, "--report", str(report)])
-    [case] = json.loads(report.read_text(encoding="utf-8"))["wrong"]
-    if case["case"] != "numacc4.sd":
-        sys.exit(f"another case is wrong now: {case['case']}")
-    return case
+def measured() -> list[str]:
+    """Errors out of cases, for each class that has enough cases for a rate."""
+    with tempfile.TemporaryDirectory() as folder:
+        report = Path(folder) / "report.json"
+        command = ["measure", str(EXAMPLE / "truth.toml"), "--pipeline", RELEASE]
+        main([*command, "--report", str(report)])
+        classes = json.loads(report.read_text(encoding="utf-8"))["classes"]
+    rows = [row for row in classes if row["measured"]]
+    if len(rows) != 2 or not all(row["errors"] for row in rows):
+        sys.exit("the result has changed, so the picture's words no longer fit it")
+    return [f"{row['errors']} of {row['cases']}" for row in rows]
 
 
 def row(y: int, colour: str, mark: str, title: str, text: str) -> str:
@@ -61,15 +62,15 @@ def row(y: int, colour: str, mark: str, title: str, text: str) -> str:
 """
 
 
-def draw(inks: dict[str, str], tests: int, case: dict) -> str:
+def draw(inks: dict[str, str], wrong: list[str]) -> str:
     told = (
-        f"A standard deviation with a planted fault passes {tests} easy tests, "
-        f"but gives {case['got']} where NIST certifies {case['expected']}."
+        "blessed 1.52.0 passed its own colour tests. Against published pairs of colours it is "
+        f"wrong on {' and '.join(wrong)}, in the two classes measured."
     )
-    passed = row(104, GOOD, "M-9 1 L-3 7 L9 -6", f"{tests} easy tests", "all pass")
+    passed = row(104, GOOD, "M-9 1 L-3 7 L9 -6", "Its own colour tests", "passed")
     failed = row(
-        *(186, BAD, "M-7 -7 L7 7 M7 -7 L-7 7", "NIST's certified dataset NumAcc4"),
-        f"wrong: the truth is {case['expected']}, the code gave {case['got']}",
+        *(186, BAD, "M-7 -7 L7 7 M7 -7 L-7 7", "Published pairs of colours"),
+        f"wrong: {' and '.join(wrong)}, in two classes",
     )
     size = 'width="560" height="232" viewBox="0 0 560 232"'
     return f"""<svg xmlns="http://www.w3.org/2000/svg" {size} role="img">
@@ -82,15 +83,15 @@ def draw(inks: dict[str, str], tests: int, case: dict) -> str:
     .mark {{ fill: none; stroke: #ffffff; stroke-width: 4; stroke-linecap: round }}
   </style>
   <rect x="1" y="1" width="558" height="230" rx="10" fill="{inks["page"]}" stroke="{inks["edge"]}"/>
-  <text x="30" y="48" class="head">A standard deviation, wrong on purpose</text>
+  <text x="30" y="48" class="head">A real bug: blessed 1.52.0</text>
 {passed}{failed}</svg>
 """
 
 
 if __name__ == "__main__":
-    with tempfile.TemporaryDirectory() as name:
-        tests, case = easy_tests(Path(name)), wrong_case(Path(name))
+    own_tests_pass()
+    wrong = measured()
     for theme, inks in INKS.items():
-        path = HERE / f"planted-fault-{theme}.svg"
-        path.write_text(draw(inks, tests, case), encoding="utf-8")
+        path = HERE / f"lead-{theme}.svg"
+        path.write_text(draw(inks, wrong), encoding="utf-8")
         print(path.relative_to(ROOT))

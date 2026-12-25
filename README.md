@@ -7,27 +7,36 @@ tests, passing tests show that the two agree, not that the result is right.
 <!-- Lead example: start. Everything up to "end" can be replaced on its own. -->
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/planted-fault-dark.svg">
-  <img src="docs/images/planted-fault-light.svg" width="460" alt="A standard deviation with a planted fault passes 4 easy tests, but gives 0.0 where NIST certifies 0.1.">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/lead-dark.svg">
+  <img src="docs/images/lead-light.svg" width="460" alt="blessed 1.52.0 passed its own colour tests. Against published pairs of colours it is wrong on 6 of 6 and 10 of 10, in the two classes measured.">
 </picture>
 
-This standard deviation is **wrong on purpose**. It passes four easy tests, which were written by hand
-to be easy, and gives 0.0 where NIST certifies 0.1. Part of the real output:
+**A real bug.** [blessed](https://github.com/jquast/blessed), a Python library for terminal programs,
+computed the difference between two colours wrongly in release 1.52.0. Its own tests passed. Part of the
+output against [pairs of colours with published differences](https://doi.org/10.1002/col.20070):
 
 ```
-mean, deviation, autocorrelation  1 of 6 wrong (17%), 95% interval 0.42% to 64%
-regression coefficients           not measured: 0 cases in this part and 7 in the other, the minimum is 5
 …
-Wrong: numacc4.sd: the truth is 0.1, the pipeline gave 0.0
+signed chroma and hue differences  6 of 6 wrong (100%), 95% interval 54% to 100%
+hue angle and mean hue             10 of 10 wrong (100%), 95% interval 69% to 100%
+large colour differences           not measured: 4 cases, the minimum is 5; 4 of them wrong
+…
+Wrong: pair-01: the truth is 2.0425, the pipeline gave 1.1946403528216414
+…
 ```
+
+On 1.53.0, the release with the fix, the first two classes read "0 of 6 wrong" and "0 of 10 wrong".
+**This tool did not find the bug.** A user [reported it](https://github.com/jquast/blessed/issues/424) and
+wrote the fix; the check reports it on the release before. Most of the pairs were chosen to expose mistakes,
+so this is not an error rate for ordinary colours. [More about this example](examples/ciede2000/README.md).
 
 Run it yourself, with Git, [uv](https://docs.astral.sh/uv/) and a network connection. It ends with exit
-status 1, because it finds the error:
+status 1, because it finds the errors:
 
 ```bash
 git clone https://github.com/outside-truth/outside-truth && cd outside-truth &&
-  uv run outside-truth fetch examples/nist-strd/truth.toml &&
-  uv run outside-truth measure examples/nist-strd/truth.toml --pipeline planted-variance
+  uv run outside-truth fetch examples/ciede2000/truth.toml &&
+  uv run outside-truth measure examples/ciede2000/truth.toml --pipeline blessed-1-52-0
 ```
 
 <!-- Lead example: end. -->
@@ -38,19 +47,25 @@ What already exists: [a dated audit of 17 published skills](docs/audit.md) and
 [related tools](#related-tools).
 
 **Who wrote the code.** Coding agents wrote it under the author's direction. A separate agent session
-reviewed it and found 12 blocking defects, all fixed before publication. No independent person has
+reviewed the first version and found 12 blocking defects, all fixed before publication. No independent person has
 reviewed it yet.
 
 ## Try it
 
-The example runs a small statistics pipeline against three of NIST's
-[Statistical Reference Datasets](https://www.itl.nist.gov/div898/strd/), whose answers NIST certified.
-It needs [uv](https://docs.astral.sh/uv/) and Python 3.11 or newer, which uv can install. The tool has
-no runtime dependencies.
+You need [uv](https://docs.astral.sh/uv/) and Python 3.11 or newer, which uv can install. The tool has no
+runtime dependencies. The examples:
 
-Every output on this page was produced by the command above it, on an Apple M4 Pro with macOS 27.3 and
-Python 3.14.7. A line with only `…` marks lines left out. The commands take less than five seconds in
-total there, once the environment is installed.
+- **A real bug**, shown above: two releases of blessed against 34 published pairs of colours, in
+  [examples/ciede2000](examples/ciede2000/README.md). Its first run downloads both releases and their two
+  dependencies into uv's cache.
+- **Planted faults**, wrong on purpose: a small statistics pipeline against three of NIST's
+  [Statistical Reference Datasets](https://www.itl.nist.gov/div898/strd/), whose answers NIST certified, in
+  [examples/nist-strd](examples/nist-strd/truth.toml). The rest of this page uses this one.
+<!-- A third example gets its line here. -->
+
+The outputs on this page come from the commands beside them, on an Apple M4 Pro with macOS 27.3 and
+Python 3.14.7. A line with only `…` marks lines left out. The commands take less than TIME seconds in total
+there, once everything is downloaded.
 
 Download NIST's files first, from the repository's folder. If they are there already, the command says so:
 
@@ -68,9 +83,9 @@ Longley.dat: downloaded, sha256 as declared
 
 ### Measure: errors out of cases, with an interval
 
-`planted-variance` is **wrong on purpose**. It computes the standard deviation with the one-pass
-textbook formula, which loses its precision when the mean is much larger than the spread. This is a full
-report:
+This is the second demonstration, and its fault is **planted**: `planted-variance` is wrong on purpose. It
+computes the standard deviation with the one-pass textbook formula, which loses its precision when the mean
+is much larger than the spread. This is a full report:
 
 ```bash
 uv run outside-truth measure examples/nist-strd/truth.toml --pipeline planted-variance
@@ -227,6 +242,10 @@ declaration's folder, written relative to that folder, is bound. Everything else
 `sh -c "…"` or `--option=file`, and the versions of libraries and programs. `measure` prints what the
 report is bound to.
 
+Two traps. A file name in the wrong case works on a Mac, and stops with exit status 2 on Linux. And what a
+version command prints to stderr is bound too, so a command that prints times or notices there makes a
+report read "stale".
+
 **Treat a declaration like a Makefile.** `measure` and `break` run the commands it names, and `check`
 runs its version commands under `[bind.tools]`. Read one you did not write before you use it. `fetch`
 runs none of them and never replaces a file that is there. It writes only inside the declaration's
@@ -240,7 +259,9 @@ found; 2, the tool could not tell, which includes a pipeline that failed and a r
 ### With a coding agent
 
 [skills/outside-truth/SKILL.md](skills/outside-truth/SKILL.md) is a draft skill that steers a coding
-agent to look for an outside truth before it writes tests. It has not been evaluated.
+agent to look for an outside truth before it writes tests. Its core needs no tool; a second part,
+[references/with-the-tool.md](skills/outside-truth/references/with-the-tool.md), is for agents that have
+this one. It has not been evaluated.
 
 ## Related tools
 
@@ -263,25 +284,26 @@ describes 17 of them, as they were on 25 December 2026.
 produced. Fix the tolerance and the classes of result before the first run, then count the errors. Say
 which classes stay unmeasured. This checks only the kinds of case that the truth covers.
 
-**What counts as an outside truth?** An answer that someone else established, by a route that does not
-go through your code: a certified dataset, a measured reference sample, a spike-in of known amount, or
-published worked values. Your pipeline's earlier output does not count, nor do numbers that you or the
-agent computed. Another tool's output is weaker evidence, because two tools can share a mistake.
+**What counts as an outside truth?** An answer that someone else established. The strongest kind is a
+certified or measured value: a certified dataset, a reference sample, a spike-in of known amount. Next comes a
+published worked example or closed-form solution. Another tool's output is weaker, because two tools can be
+wrong together. The pipeline's own output does not count, nor do numbers that you or the agent worked out.
 
 **Does it catch more than an agent's own tests?** Not known. A
 [draft protocol](docs/experiment-protocol.md) describes how to find out.
 
 ## What does not work yet
 
-- **One example.** Nothing but this small one has been connected, and nobody but its author has used
-  the tool.
+- **Small examples only.** Nothing but the ones in `examples/` has been connected, and nobody but its author
+  has used the tool.
 - **The reader is trusted.** The code that takes the certified answers out of the truth's files is
   yours. If it misreads them, the measurement is wrong. Check a few answers by eye.
 - **Nothing is enforced.** The held-out part is left out of the default run, and its report names no
   case. A pipeline or an agent with access to the folder can still read the truth's files.
-- **The interval assumes too much.** It treats cases as independent draws. Here seven
+- **The interval assumes too much.** It treats cases as independent draws. In the NIST example seven
   coefficients come from one dataset, and the datasets are not a random sample: of the three, NIST marks
-  PiDigits as lower difficulty, and NumAcc4 and Longley as higher.
+  PiDigits as lower difficulty, and NumAcc4 and Longley as higher. Some of the colour pairs are nearly the
+  same pair.
 - **"Current" covers only what is bound.** An imported file or a library that is not listed under
   `[bind]` can change without the report going stale.
 - **A report is bound to its platform**, so one made on a Mac reads "stale" on Linux.
@@ -292,7 +314,8 @@ agent computed. Another tool's output is weaker evidence, because two tools can 
   of events, or "no call" answers: a missing answer counts as wrong, and a truth with a null value
   is refused.
 - **No timeout.** A step that hangs, hangs the run.
-- **Tested on macOS only.** There is no continuous integration yet, and Windows has not been tried.
+- **Tested on macOS (Apple silicon) and on Ubuntu 24.04 (x86_64, under WSL2), with Python 3.11 and 3.14.**
+  Windows has not been tried.
 
 ## Development
 
@@ -308,18 +331,25 @@ uv run ruff check
 uv run ruff format --check
 ```
 
-Four tests of the example need NIST's files, and are skipped with that reason until `fetch` has run.
-The picture at the top is drawn from a real run by
-[docs/images/make_picture.py](docs/images/make_picture.py). [CONTRIBUTING.md](CONTRIBUTING.md) says what
-helps most.
+Tests that need an example's downloaded files or packages are skipped, with that reason, until its `fetch` and
+`measure` have run. [docs/check_readme.py](docs/check_readme.py) runs the commands on this page and compares
+their output with what is quoted, and [docs/images/make_picture.py](docs/images/make_picture.py) draws the
+picture from a real run. [CONTRIBUTING.md](CONTRIBUTING.md) says what helps most.
 
 ## Data and licence
 
-The files are downloaded from NIST and checked against a pinned sha256. They are not copied into this
-repository: they belong to a NIST Standard Reference Database (SRD 140,
+The examples' reference files are downloaded, checked against a pinned sha256, and not copied into this
+repository.
+
+**NIST's files** belong to a NIST Standard Reference Database (SRD 140,
 [doi:10.18434/T43G6C](https://doi.org/10.18434/T43G6C)), and NIST's
 [terms](https://www.nist.gov/open/license) allow for copyright in such databases, unlike in most of
 its other data. NIST does not endorse this tool.
 
-The code and the skill are under the MIT licence: see [LICENSE](LICENSE). The
-[audit](docs/audit.md) is under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+**The colour pairs** come from [their authors' page](https://hajim.rochester.edu/ece/sites/gsharma/ciede2000/),
+which provides them "as is" and states no licence for them. Neither the authors nor the maintainers of blessed
+endorse this tool.
+
+**Licences.** The code and the skill are under the MIT licence: see [LICENSE](LICENSE). The
+[audit](docs/audit.md) and the [draft protocol](docs/experiment-protocol.md) are under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
