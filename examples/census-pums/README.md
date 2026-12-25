@@ -13,8 +13,9 @@ so that people can check their own processing. Here two pieces of code meet that
 
 The commits that added this part of PyPUMS name a coding agent as co-author
 ([pull request 299](https://github.com/chekos/pypums/pull/299)). The project's
-[guide](https://github.com/chekos/pypums/blob/v0.3.1/docs/guides/survey-design.md) states the Bureau's formula, and here the code
-gave the Bureau's numbers.
+[guide](https://github.com/chekos/pypums/blob/v0.3.1/docs/guides/survey-design.md) states the formula of the Bureau's
+[user guide](https://www2.census.gov/programs-surveys/acs/tech_docs/pums/2024ACS_PUMS_User_Guide.pdf), and here the code gave
+the Bureau's numbers.
 
 ## Run it
 
@@ -90,6 +91,6 @@ standard errors with the same table.
 ## The data
 
 U.S. Census Bureau, 2024 American Community Survey 1-year Public Use Microdata Sample. It is downloaded, checked against a pinned
-sha256, and not copied here. We found no terms beside the files. We keep to the Bureau's
-[terms for its API](https://www.census.gov/data/developers/about/terms-of-service.html): nobody is to be identified, and no single
-record is printed. Neither the Bureau nor PyPUMS's maintainer endorses this example.
+sha256, and not copied here. We found no terms beside the files. The Bureau's
+[terms for its API](https://www.census.gov/data/developers/about/terms-of-service.html), which we do not use, forbid identifying
+anybody. We keep to that rule too, and print no single record. Neither the Bureau nor PyPUMS's maintainer endorses this example.

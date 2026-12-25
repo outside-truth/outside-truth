@@ -1,7 +1,8 @@
 # Unit conversion: four packages against NIST's table
 
 NIST, the US measurement institute, prints the factors that turn a foot of mercury or a troy pound into SI units.
-We asked four released Python packages for the same conversions.
+We asked four released Python packages for the same conversions, each only for the units that it has, so the numbers of
+units differ.
 
 | Package | Units asked | Right | Off by less than 0.1% | Wrong factor | Cannot be converted |
 |---|---|---|---|---|---|
@@ -14,7 +15,7 @@ The ten in unitpy differ in kind: seven wrong factors, two wrong dimensions and 
 README says that it "directly implements" NIST's definitions, and for most of the table it does. It is free work, done
 almost entirely by one person. We reported the ten units on 25 December 2026, in a
 [pull request](https://github.com/dylanwal/unitpy/pull/20) that proposes a correction for all but the degree Rankine,
-which an earlier one covers. There is no answer yet.
+which an earlier one covers. On that day there was no answer yet.
 
 ## The ten units in unitpy 0.0.19
 
