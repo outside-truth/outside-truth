@@ -45,8 +45,8 @@ What already exists: [a dated audit of 17 published skills](docs/audit.md) and
 [related tools](#related-tools).
 
 **Who wrote the code.** Coding agents wrote it under the author's direction. A separate agent session
-reviewed the first version and found 12 blocking defects, all fixed before publication. No independent person has
-reviewed it yet.
+reviewed the first version and found 12 blocking defects, all fixed before publication. No independent
+person has reviewed it yet.
 
 ## Try it
 
