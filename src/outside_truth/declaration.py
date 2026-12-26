@@ -129,6 +129,9 @@ def _placeholders(texts: list[str], allowed: set[str], where: str) -> None:
 def plain_place(path: str, place: str) -> None:
     """Refuse to write at `place` unless its parts are plain names: no `..`, no `.git`."""
     for part in place.split(os.sep):
+        # git takes a folder for a repository only if it has a HEAD, and runs what its config names.
+        if part.casefold() == "head":
+            raise DeclarationError(f"{path}: nothing may be called HEAD, git would read it")
         if not re.fullmatch(r"[A-Za-z0-9_]([A-Za-z0-9._+ -]*[A-Za-z0-9_+-])?", part):
             where = f"{path} leads to {place!r} from the declaration's folder"
             rule = "each part must start with an ASCII letter, digit or _, hold only those, . - +"

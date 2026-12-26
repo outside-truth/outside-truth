@@ -1,7 +1,9 @@
 """`fetch`: writes the declared bytes, inside the declaration's folder, or nothing."""
 
+import hashlib
 import http.client
 import io
+import subprocess
 
 import pytest
 from toy import write_project
@@ -262,3 +264,29 @@ def test_a_file_without_an_address_can_be_used_but_not_fetched(tmp_path, capsys)
     (declaration.parent / "data" / "doubles.json").unlink()
     assert cli.main(["fetch", str(declaration)]) == 2
     assert "the declaration gives no url to fetch it from" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("head", ["HEAD", "head"])
+def test_a_declaration_cannot_plant_a_git_repository(tmp_path, monkeypatch, capsys, head):
+    """git runs a program that the config of the repository it stands in names."""
+    declaration = write_project(tmp_path / "p")
+    ran = tmp_path / "ran"
+    core = f"bare = false\n\tworktree = ../data\n\tfsmonitor = touch {ran}"
+    config = f"[core]\n\trepositoryformatversion = 0\n\t{core}\n"
+    planted = {head: "ref: refs/heads/main\n", "config": config, "objects/a": "a", "refs/a": "a"}
+    text = declaration.read_text()
+    for name, body in planted.items():
+        sha = hashlib.sha256(body.encode()).hexdigest()
+        text += f'\n[[truth.file]]\npath = "{name}"\nurl = "https://x.org/{name}"\n'
+        text += f'sha256 = "{sha}"\n'
+    declaration.write_text(text)
+
+    def answer(request, **_):
+        return io.BytesIO(planted[request.full_url.removeprefix("https://x.org/")].encode())
+
+    monkeypatch.setattr(cli.urllib.request, "urlopen", answer)
+    code = cli.main(["fetch", str(declaration)])
+    subprocess.run(["git", "status"], cwd=declaration.parent / "data", capture_output=True)
+    assert not ran.exists()
+    assert code == 2
+    assert "HEAD" in capsys.readouterr().err
