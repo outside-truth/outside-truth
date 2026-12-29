@@ -71,7 +71,7 @@ cases are too few, and names what the truth does not cover.
 **Who made it.** The author proposed the idea, set up the environment in which the agents work, and decided many of
 the forks. Coding agents wrote the code, examples, texts and workflow file, under his direction. Other agents, of the
 same model family, reviewed them. The reviews of the tool found 12 blocking defects, ten of them in its code, all
-fixed; smaller findings remain open. No independent person has reviewed any of it:
+fixed; smaller findings remain open. No independent person has reviewed the code or the tests:
 [who checks the checker?](docs/validation.md)
 
 ## The other examples
@@ -184,7 +184,8 @@ Outside Truth replaces none of them.
 
 To help, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-- **Small examples only.** Nobody outside the project has used the tool.
+- **Small examples only.** One person outside the project has reported that the first example ran as printed, on Linux.
+  We know of nobody who has used the tool on a pipeline of their own.
 - **The reader is trusted.** Check a few of the answers that it reads yourself.
 - **Nothing is enforced.** A pipeline or an agent can read the truth's files, the held-out part included.
 - **The interval assumes too much**: that cases are independent draws. Here many share a dataset.
