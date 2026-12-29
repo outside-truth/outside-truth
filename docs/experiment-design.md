@@ -8,7 +8,8 @@ told to look for one and has a tool to measure against it. The experiment compar
 to its default way of testing, and with one given ordinary testing advice. It is planned for 40 faults from public bug
 trackers, and for no fewer than 24, with three runs of each fault in each condition; a screening comes first, and may end
 the experiment before any model runs. "The method helps" will be said only
-if it catches more faults than **both** the default and the ordinary advice. No model has been run for this experiment, so it has no result.
+if it catches more faults than **both** the default and the ordinary advice. No model has been run for this
+experiment, so it has no result.
 
 ## What is fixed
 

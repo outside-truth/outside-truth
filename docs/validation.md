@@ -22,7 +22,8 @@ On 26 December 2026, at commit 898475c, [GitHub's machines](https://github.com/o
 ran 264 tests and five of the examples on Ubuntu 24.04 (x86_64) and macOS 26 (Apple silicon), each with Python 3.11 and
 3.14. All passed, and none was skipped. Two tests of the lens example, which need several hundred megabytes of packages,
 were left out by name. They passed in [a run of their own](https://github.com/outside-truth/outside-truth/actions/runs/51735950033)
-on Ubuntu the day before, at commit 84e4dcc. On macOS the two releases of Optiland have run only outside that workflow, started by coding agents.
+on Ubuntu the day before, at commit 84e4dcc. On macOS the two releases of Optiland
+have run only outside that workflow, started by coding agents.
 
 ## The tool
 
