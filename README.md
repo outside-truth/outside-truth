@@ -84,7 +84,7 @@ fixed; smaller findings remain open. No independent person has reviewed any of i
 - **Errors that we reported ourselves**: four packages against NIST's table of unit conversions, in
   [examples/unit-conversions](examples/unit-conversions/README.md). unitpy 0.0.19 fails on 10 of 117 units. A coding agent
   first saw most of these by reading the source beside the table; the tool then counted all. Two were known
-  before. Our [corrections](https://github.com/dylanwal/unitpy/pull/20) have no answer yet.
+  before. Our [corrections](https://github.com/dylanwal/unitpy/pull/20) had no answer by 29 December 2026.
 - **Nothing wrong**: survey data of two states against the US Census Bureau's own table, in
   [examples/census-pums](examples/census-pums/README.md). The public package PyPUMS gives all 64 published standard
   errors. The 64 estimates, which judge our own code, agree too.

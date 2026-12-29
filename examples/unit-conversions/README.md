@@ -15,7 +15,7 @@ The ten in unitpy differ in kind: seven wrong factors, two wrong dimensions and 
 README says that it "directly implements" NIST's definitions, and for most of the table it does. It is free work, done
 almost entirely by one person. We reported the ten units on 25 December 2026, in a
 [pull request](https://github.com/dylanwal/unitpy/pull/20) that proposes a correction for all but the degree Rankine,
-which an earlier one covers. On that day there was no answer yet.
+which an earlier one covers. By 29 December 2026 there was no answer.
 
 ## The ten units in unitpy 0.0.19
 
