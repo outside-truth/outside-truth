@@ -12,16 +12,17 @@ unchecked.
 - **Other agents reviewed** the work. The reviews of the tool found 12 blocking defects: ten in its code, one false
   sentence in the README and one wrong rule in the draft skill. All are fixed; smaller findings remain open. The examples
   and the texts were reviewed the same way. The agents that wrote and those that reviewed come from the same model
-  family, so they may miss the same things.
+  family, so they may miss the same things. A security scan, also by agents, then found one more hole, in `fetch`: a
+  declaration could plant a git repository. It was fixed on 26 December 2026.
 - **No person has checked** the code, the tests, or the values that the tests compare with.
 
 ## The last run
 
-On 25 December 2026, at commit 84e4dcc, [GitHub's machines](https://github.com/outside-truth/outside-truth/actions/runs/51735948991)
-ran 262 tests and five of the examples on Ubuntu 24.04 (x86_64) and macOS 26 (Apple silicon), each with Python 3.11 and
+On 26 December 2026, at commit 898475c, [GitHub's machines](https://github.com/outside-truth/outside-truth/actions/runs/51888886921)
+ran 264 tests and five of the examples on Ubuntu 24.04 (x86_64) and macOS 26 (Apple silicon), each with Python 3.11 and
 3.14. All passed, and none was skipped. Two tests of the lens example, which need several hundred megabytes of packages,
 were left out by name. They passed in [a run of their own](https://github.com/outside-truth/outside-truth/actions/runs/51735950033)
-on Ubuntu. On macOS the two releases of Optiland have run only outside that workflow, started by coding agents.
+on Ubuntu the day before, at commit 84e4dcc. On macOS the two releases of Optiland have run only outside that workflow, started by coding agents.
 
 ## The tool
 
