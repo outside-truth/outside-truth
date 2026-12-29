@@ -184,7 +184,7 @@ Outside Truth replaces none of them.
 
 To help, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-- **Small examples only.** One person outside the project has reported that the first example ran as printed, on Linux.
+- **Small examples only.** One person outside the project has reported that the colour example ran as printed, on Linux.
   We know of nobody who has used the tool on a pipeline of their own.
 - **The reader is trusted.** Check a few of the answers that it reads yourself.
 - **Nothing is enforced.** A pipeline or an agent can read the truth's files, the held-out part included.
