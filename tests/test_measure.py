@@ -37,8 +37,11 @@ def test_a_wrong_answer_is_counted_named_and_fails_the_command(tmp_path, capsys)
     assert many["interval"] == pytest.approx([0.0042, 0.6412], abs=1e-4)
     assert report["wrong"] == [{"case": "many.3", "expected": 8.0, "got": 8.1}]
     # The two bounds are 0.0042 and 0.6412: small rates keep two digits, the others are whole.
-    out = capsys.readouterr().out
+    said = capsys.readouterr()
+    out = said.out
     assert "many  1 of 6 wrong (17%), 95% interval 0.42% to 64%\n" in out
+    assert "The intervals hold only under the binomial model" in out
+    assert "A first run may install packages" in said.err
     assert "Wrong: many.3: the truth is 8.0, the pipeline gave 8.1\n" in out
 
 
@@ -91,6 +94,7 @@ def test_held_out_cases_are_left_out_and_said_so(tmp_path, capsys):
     assert (status, report["part"]) == (0, "open")
     assert (rows(report)["many"]["cases"], rows(report)["many"]["not_scored"]) == (5, 1)
     out = capsys.readouterr().out
+    assert "Part:      open (every case that is not held out)\n" in out
     assert "  many  0 of 5 wrong (0%), 95% interval 0% to 52%; 1 more held out\n" in out
     assert "  few   no cases; no rate, the minimum is 5 cases; 2 more held out\n" in out
 
@@ -102,6 +106,7 @@ def test_the_held_out_part_gives_counts_and_no_names(tmp_path, capsys):
     assert rows(report)["many"]["errors"] == 1
     assert "wrong" not in report
     out = capsys.readouterr().out
+    assert "Part:      held-out (only the cases set aside)\n" in out
     said = "1 of 1 wrong; no rate, the minimum is 5 cases; 5 more in the open part"
     assert f"  many  {said}\n" in out
     assert "many.0" not in out

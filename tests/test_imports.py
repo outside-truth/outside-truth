@@ -86,7 +86,7 @@ def test_a_package_from_elsewhere_is_recorded_and_named_as_not_bound(elsewhere, 
     # `check` cannot look into the environment of a run that is over.
     assert main(["check", str(elsewhere.parent / "out.report.json")]) == 0
     out = capsys.readouterr().out
-    assert "current: " in out and "the numbers were not checked" in out
+    assert "current: " in out and "the pipeline was not run again" in out
     assert "Not bound, though the run imported them: Scale_Kit, mathkit\n" in out
 
 

@@ -44,14 +44,14 @@ ciede2000testdata.txt: downloaded, sha256 as declared
 ## The release before the fix
 
 ```bash
-uv run outside-truth measure examples/ciede2000/truth.toml --pipeline blessed-1-52-0 | head -n 15
+uv run outside-truth measure examples/ciede2000/truth.toml --pipeline blessed-1-52-0 | head -n 17
 ```
 
 ```
 Truth:     CIEDE2000 test pairs of Sharma, Wu and Dalal (2005), version file dated 2006-01-22
            established by Gaurav Sharma (University of Rochester), Wencheng Wu and Edul N. Dalal (Xerox)
 Pipeline:  blessed-1-52-0: squared differences > differences
-Part:      open
+Part:      open (every case that is not held out)
 Right if:  within 5e-05 of the truth
 
   signed chroma and hue differences  6 of 6 wrong (100%), 95% interval 54% to 100%
@@ -59,6 +59,8 @@ Right if:  within 5e-05 of the truth
   large colour differences           4 of 4 wrong; no rate, the minimum is 5 cases
   pairs 21-24, purpose not stated    4 of 4 wrong; no rate, the minimum is 5 cases
   examples published in 2001         no cases; no rate, the minimum is 5 cases; 10 more held out
+The intervals hold only under the binomial model, which takes the cases as independent.
+Cases that share a formula or a dataset may not be.
 
 Wrong: pair-01: the truth is 2.0425, the pipeline gave 1.1946403528216414
 Wrong: pair-02: the truth is 2.8615, the pipeline gave 1.6995400644369525
@@ -76,14 +78,14 @@ uv run outside-truth measure examples/ciede2000/truth.toml --pipeline blessed-1-
 ## The release with the fix
 
 ```bash
-uv run outside-truth measure examples/ciede2000/truth.toml --pipeline blessed-1-53-0 | head -n 11
+uv run outside-truth measure examples/ciede2000/truth.toml --pipeline blessed-1-53-0 | head -n 13
 ```
 
 ```
 Truth:     CIEDE2000 test pairs of Sharma, Wu and Dalal (2005), version file dated 2006-01-22
            established by Gaurav Sharma (University of Rochester), Wencheng Wu and Edul N. Dalal (Xerox)
 Pipeline:  blessed-1-53-0: squared differences > differences
-Part:      open
+Part:      open (every case that is not held out)
 Right if:  within 5e-05 of the truth
 
   signed chroma and hue differences  0 of 6 wrong (0%), 95% interval 0% to 46%
@@ -91,6 +93,8 @@ Right if:  within 5e-05 of the truth
   large colour differences           0 of 4 wrong; no rate, the minimum is 5 cases
   pairs 21-24, purpose not stated    0 of 4 wrong; no rate, the minimum is 5 cases
   examples published in 2001         no cases; no rate, the minimum is 5 cases; 10 more held out
+The intervals hold only under the binomial model, which takes the cases as independent.
+Cases that share a formula or a dataset may not be.
 ```
 
 ```bash

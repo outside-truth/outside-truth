@@ -59,7 +59,7 @@ def test_nothing_changed(declaration, run):
     run()
     status, out, _ = run()
     assert status == 0
-    assert f"Against the earlier main.report.json: {NONE_WRONG}Report: " in out
+    assert f"Against the earlier main.report.json: {NONE_WRONG}Report saved as main" in out
     assert "No earlier" not in out and "CHANGED" not in out
 
 

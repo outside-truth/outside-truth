@@ -18,6 +18,9 @@ from .running import PipelineFailed, TruthError, read_truth, run_pipeline, sha25
 from .scoring import score
 
 FORMAT = 2
+PARTS = {"open": "every case that is not held out", "held-out": "only the cases set aside"}
+# On stderr, so that stdout holds the result alone.
+WAIT = "Running the declared commands, whose output is not shown. A first run may install packages."
 
 
 def percent(rate: float) -> str:
@@ -45,7 +48,7 @@ def print_report(declaration: Declaration, report: dict[str, Any]) -> None:
     print(f"Truth:     {declaration.name}, version {declaration.version}")
     print(f"           established by {declaration.established_by}")
     print(f"Pipeline:  {report['pipeline']}: {' > '.join(report['bound']['steps'])}")
-    print(f"Part:      {report['part']}")
+    print(f"Part:      {report['part']} ({PARTS[report['part']]})")
     absolute, relative = declaration.absolute_tolerance, declaration.relative_tolerance
     widths = [f"{absolute:g}"] * (absolute > 0) + [f"{100 * relative:g}%"] * (relative > 0)
     within = f"within {' or '.join(widths)} of" if widths else "equal to"
@@ -55,6 +58,8 @@ def print_report(declaration: Declaration, report: dict[str, Any]) -> None:
     for row in report["classes"]:
         said = describe(row, report["part"], declaration.minimum_cases)
         print(f"  {row['class']:<{width}}  {said}")
+    print("The intervals hold only under the binomial model, which takes the cases as independent.")
+    print("Cases that share a formula or a dataset may not be.")
     print()
     for case in report.get("wrong", []):
         got = "no answer" if case["got"] is None else repr(case["got"])
@@ -67,7 +72,7 @@ def print_report(declaration: Declaration, report: dict[str, Any]) -> None:
         print(f"Bound {group}: {', '.join(report['bound'][group]) or 'none'}")
     if report["not_bound"]:
         print(f"Imported but not bound, so `check` cannot see a change: {few(report['not_bound'])}")
-    print("The intervals treat the cases as independent draws. This truth does not cover:")
+    print("This truth does not cover:")
     for gap in declaration.does_not_cover:
         print(f"  - {gap}")
 
@@ -163,6 +168,7 @@ def measure(args: argparse.Namespace) -> int:
     part = "held-out" if args.held_out else "open"
     replaced = read_report(path, part) if os.path.lexists(path) else None
     earlier = read_report(args.against, part) if args.against else replaced
+    print(WAIT, file=sys.stderr)
     bound = binding.bind(declaration, strict=True, pipeline=pipeline)
     with tempfile.TemporaryDirectory(prefix="outside-truth-") as work:
         expected, inputs = read_truth(declaration, Path(work))
@@ -205,7 +211,7 @@ def measure(args: argparse.Namespace) -> int:
     unfinished.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     unfinished.replace(path)
     print_report(declaration, report)
-    print("", *said, f"Report: {path}", sep="\n")
+    print("", *said, f"Report saved as {path}", sep="\n")
     if other_rules or any(row["errors"] for row in report["classes"]):
         return 1
     if not any(row["measured"] for row in report["classes"]):
@@ -226,7 +232,7 @@ def check(args: argparse.Namespace) -> int:
         for line in changed:
             print(f"  {line}")
     else:
-        print("current: nothing the report is bound to has changed; the numbers were not checked")
+        print("current: nothing the report is bound to has changed; the pipeline was not run again")
         if report["not_bound"]:
             print(f"Not bound, though the run imported them: {few(report['not_bound'])}")
     print(f"Declaration: {os.path.relpath(declaration.path)}")
@@ -236,6 +242,7 @@ def check(args: argparse.Namespace) -> int:
 def break_(args: argparse.Namespace) -> int:
     declaration = load(args.declaration)
     pipeline, steps = declaration.steps(args.pipeline)
+    print(WAIT, file=sys.stderr)
     with tempfile.TemporaryDirectory(prefix="outside-truth-") as work:
         expected, inputs = read_truth(declaration, Path(work))
         rows = break_steps(declaration, steps, expected, inputs, Path(work))
