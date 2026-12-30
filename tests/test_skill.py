@@ -57,7 +57,7 @@ def test_the_header_is_within_the_format():
     assert fields["name"] == SKILL.parent.name
     assert re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", fields["name"]) and len(fields["name"]) <= 64
     assert 1 <= len(fields["description"]) <= 1024
-    assert "\n  status: early draft, not evaluated\n" in header
+    assert "\n  status: early draft, no gain shown in a first pilot\n" in header
 
 
 def test_the_tool_is_named_only_in_the_last_section():

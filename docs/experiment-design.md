@@ -1,89 +1,113 @@
-# Does an outside truth help a coding agent find faults?
+# When an agent's test raises an alarm, who is right?
 
-**A draft design of 25 December 2026, open for criticism.** Licence: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+**Trials so far and the plan, 30 December 2026.** Licence: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
-An *outside truth* is an answer that neither the agent nor the author of the code produced, such as a value certified
-by a standards institute; the question is whether a coding agent finds more real faults in numerical code when it is
-told to look for one and has a tool to measure against it. The experiment compares that agent with the same agent left
-to its default way of testing, and with one given ordinary testing advice. It is planned for 40 faults from public bug
-trackers, and for no fewer than 24, with three runs of each fault in each condition; a screening comes first, and may end
-the experiment before any model runs. "The method helps" will be said only
-if it catches more faults than **both** the default and the ordinary advice. No model has been run for this
-experiment, so it has no result.
+A coding agent can be asked to test code against a published source instead of against itself. It then finds errors,
+and it also raises false alarms. This page says what small trials have shown, and what is planned next. **None of
+these trials used the tool in this repository**: they compared ways of asking a model for tests. The trial cases
+and raw results are not in this repository yet.
 
-## What is fixed
+This page replaces a [draft design of 25 December
+2026](https://github.com/outside-truth/outside-truth/blob/46809afb9c3928f7ab0595516e4cd13e229ae796/docs/experiment-design.md),
+which was not carried out as written. It planned four conditions on 24 to 40 faults, a screening first, and one main
+question: does the method catch more faults? The question has changed since, after results had been seen.
 
-**Four conditions**, with the same model, prompt, files and limits:
+## Words used here
 
-- **Default:** nothing added.
-- **Skill:** the part of the [draft skill](../skills/outside-truth/SKILL.md) that needs no tool.
-- **Skill and tool:** the whole skill, with the tool installed. This is "the method".
-- **Placebo:** ordinary testing advice of similar length that never mentions reference data.
+- **Known error:** a mistake that a project later corrected, with the faulty and the corrected version.
+- **Caught:** in at least two of three runs, a test fails on the faulty code and passes on the corrected code, and no
+  test in the same file fails on the corrected code.
+- **Alarm:** a test that fails on the code as it is.
+- **Real:** judged a real defect by two model readers, not yet by the maintainers. Only the known errors are settled
+  by a script. An alarm judged wrong, or left open, is *unreal*.
 
-Every agent gets the faulty code, its specification and one folder of reference material. That folder holds the
-[Statistical Reference Datasets](https://www.itl.nist.gov/div898/strd/) of NIST, the US standards institute, among
-unrelated documents. No condition gets this repository or its examples, which contain a finished NIST check.
+## What the trials showed
 
-**Faults** are real and already fixed. They are to be picked from public trackers by a written rule, published before
-anyone applies it, that does not ask whether the truth reveals them. It is not written yet.
+**A pilot of our draft skill did not show a gain.** On 39 known errors, a small model received one
+of three sets of instructions: a close version of the [skill](../skills/outside-truth/SKILL.md)
+without the section on the tool, ordinary testing advice, or no extra guidance. The pilot found no
+clear advantage for the skill and had little power to detect a modest gain.
 
-**Scoring** runs the agent's checks on both versions of the code.
+**Our first design lost.** The small model (Claude Haiku 5.5) wrote tests from published sources without seeing the
+code, and further calls checked each source and value. On the same 39 errors, with three runs each:
 
-- **Caught:** a check fails on the faulty code, **and** all checks pass on the fixed code.
-- **False alarm:** a check fails on the fixed code.
+| Recipe | Errors caught |
+|---|---|
+| First design, tests written without sight of the code | 4 |
+| The same small model, simply shown the code | 16 |
+| The same small model, shown the code, one sentence more | 24 |
+| A larger model (Claude Opus 5.6), shown the code, the same sentence more | 26 |
 
-The fault is the unit, not the run: it counts as caught if at least two of three runs catch it.
+The added sentence asks for a check against a published source and warns of false alarms.
 
-**The answer** can be "the method helps", but also "worse than the default", "worse than the placebo" or "no
-difference shown". If the method beats only one of the two, both comparisons are stated. Nobody looks at results before the last
-run is done. Every run is published, whatever the outcome.
+**A second method was ahead, narrowly.** We asked Claude Opus 5.6 to check each item in the code
+against a published source and write tests. It then reviewed the test results and revised its test
+file. A cheaper model, the *sceptic*, throws out alarms where it can show that they are not real. If
+the first model changed a test until the code passed, the first form of that test counts. The *plain
+prompt* is a simple request for tests to the same model, in a single call: it never saw its tests
+run, and its alarms did not pass through the sceptic. The method was developed on the 39 open cases,
+so these prove little. The 80 closed cases were not used while it was developed.
 
-## First, a screening without any model
+| Counted if shown in two of three runs | method, 39 open | plain, 39 open | method, 80 closed | plain, 80 closed |
+|---|---|---|---|---|
+| Known errors shown | 39 | 37 | 78 | 75 |
+| Distinct real defects shown, known ones included | 68 | 52 | 109 | 96 |
+| Share of alarms that are real, all runs | 94.4% | 96.2% | 92.7% | 92.5% |
+| Cases with the known error shown, no unreal alarm | 32 | 35 | 63 | 61 |
+| Known errors caught | 15 | 21 | 47 | 53 |
+| List price per real defect, US$ | 1.51 | 0.27 | 1.67 | 0.32 |
 
-How many of the selected faults can the reference data reveal, through a certified value or one derived from it
-exactly? If the share is too small for "helps" to be shown, no model is run. The screening is then the result: "the
-reference data used here reveal X of N". The threshold is computed and published before the screening.
+The table gives the script's original counts. Before the correction described below, the method
+showed more real defects than the plain prompt in 11 closed cases and fewer in 2 (p = 0.02).
 
-This outcome is quite possible. In a first look, made with coding agents, four real faults were read; by that reading,
-and not by a run, the data could perhaps reveal two. One shows only through a derived value, as a small error.
+**What weakens this result:**
 
-## How large
+- One of the 11 was an artefact of the labelling: the plain prompt had shown that defect too.
+  **After correction, the method showed 109 distinct real defects and the plain prompt 97. The
+  method led in 10 cases and trailed in 2 (p = 0.04).**
+- That is fragile. Four of the ten wins are doubtful corner cases. The first case of each project alone gives 7 to 2
+  (p = 0.18). Without the six cases in which the method saw a project's own paper or documentation, it is 9 to 2
+  (p = 0.065); none of these showed the error or its correction.
+- The method caught 47 known errors across the 80 closed cases, compared with 53 for the plain
+  prompt. At list prices, the method cost about five times as much per real defect as the plain
+  prompt. We also tried adding one sentence to the plain prompt on 38 of the 80 cases. That version
+  caught 28 known errors, compared with 21 for the method.
+- The main question became "how many distinct real defects does each show?" after all results on the 39 open cases had
+  been seen, and before any result of the closed cases was read. The rule for tests that show several defects came
+  after the labels.
+- No person has confirmed the further defects. One of the two model readers often could not open the cited source.
+- Every case held a known error. This says little about ordinary code.
 
-For each comparison, take the faults that exactly one of the two conditions caught. The method is ahead if the exact
-95% interval for its share of them lies wholly above half. The chance of showing "helps":
+**In ordinary code, far fewer alarms may be real.** In a first trial of another recipe, since dropped, 153 of 200
+functions could be compared and 24 raised an alarm. Two model readers held 10 of these to be real errors; 13 were
+faults of the test, and one stayed contested.
 
-| Faults | Method alone catches 20% | Method alone catches 40% | Method alone catches 60% |
-|---|---|---|---|
-| 24 | 8% | 57% | 93% |
-| 40 | 22% | 89% | over 99% |
+## What is planned
 
-Every catch rate here is an assumption, not a measurement, including the 5% that the default alone and the placebo
-alone each catch besides. Faults are assumed independent. If the placebo also
-catches half of the method's gain over the default, 57% falls to 14%, and 89% to 36%.
+Not started. The rules will be published before the first run, after an independent reviewer has approved them.
 
-## Still open
+- **Ordinary code:** 200 functions from at least 50 projects, at most four from each, where a published answer can be
+  expected.
+- **Three recipes,** each run three times with the same model: the plain prompt, the same with the added sentence, and
+  the second method.
+- **People judge.** Outside readers see the promise of the function, the inputs, the two values and the sources, but
+  not which recipe raised the alarm. "Cannot tell" is an allowed answer, and counts as unresolved.
+- **Known errors:** the recipes also run on these, and on 48 places where an error was once claimed wrongly.
 
-To be settled with an independent reviewer before anything is frozen:
+**The rule for a recommendation.** Another recipe replaces the plain prompt only if it
 
-- Which libraries and areas, and the query. Areas so far were chosen because NIST certifies values in them.
-- Whether faults already read are excluded.
-- Who chooses the faults and writes the specifications, so that the author, who knows some faults, cannot steer them.
-- When the skill and tool are frozen, relative to that choice.
-- Who writes the placebo and screening script, and decides which derived values count.
-- The tolerance and the screening threshold.
-- How the tool's exit status, its held-out part and checks with random input are scored.
-- What follows a disagreement about a fault, a scoring defect or an early cost limit.
-- Whether faults in compiled code can be copied unchanged.
-- Whether naming the reference folder lifts the default and hides a difference.
-- The installed tool must not carry this repository's README, which presents NIST as the truth.
+1. shows more true defects, function by function (sign test, 5%);
+2. adds fewer than 10 false or unresolved alarms per 100 functions, even at the high end of the 95% interval;
+3. misses at most one in ten of the known errors that the plain prompt shows.
+
+If the study cannot tell, we will say so, and the plain prompt stays. All results will be published, whatever the
+outcome.
 
 ## What it cannot show
 
-- Anything about other models, other fields or whole pipelines. The routines are small.
-- That a truth exists for a given problem. Here it is in the folder.
-- Whether the skill or the tool made the difference. The experiment is not sized to separate them, and no
-  chance was computed for that.
-- Whether the model remembered NIST's values or the bugs. Both are public.
+- Small differences. With no function against it, a recipe must be ahead in at least six.
+- Anything about code that has no published answer.
+- Whether a model remembered a public correction. This can flatter every recipe on known errors.
 
 ## Prior studies
 

@@ -3,7 +3,7 @@ name: outside-truth
 description: Check a data or analysis pipeline against an external truth (certified dataset, reference sample, spike-in, published worked example) that neither the agent nor the author wrote. Use before writing tests for research or numerical code, when asked whether a pipeline's results are right, or when changing code whose results were measured before.
 license: MIT
 metadata:
-  status: early draft, not evaluated
+  status: early draft, no gain shown in a first pilot
 ---
 
 # Outside truth

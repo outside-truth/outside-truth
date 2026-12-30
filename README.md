@@ -68,7 +68,8 @@ git clone https://github.com/outside-truth/outside-truth && cd outside-truth &&
 ## Where it stands
 
 **Early prototype (0.0.1).** The declaration format will change. Whether the tool catches more than an agent's own
-tests is open: see the [draft design](docs/experiment-design.md) of an experiment. Others work on this too: see
+tests has not been measured. Trials of ways to ask an agent for tests, run without the tool, gave a narrow and mixed
+result: see [the trials and the plan](docs/experiment-design.md). Others work on this too: see
 [a dated audit of 18 published skills](docs/audit.md) and [related tools](#related-tools).
 
 A published answer may exist for a function, but not for the case that matters. The tool then says "no rate" where
@@ -175,7 +176,9 @@ you publish it: it holds your commands and the names of the scored cases.
 **Measuring a package installs and runs it, with your rights.** For a package or a repository that you do not already
 trust, work in a virtual machine or a container without your keys, and take a release that is at least a few days old.
 
-A [draft skill](skills/outside-truth/SKILL.md), not evaluated yet, tells a coding agent to look for such a truth first.
+A [draft skill](skills/outside-truth/SKILL.md) tells a coding agent to look for such a truth first.
+A [pilot](docs/experiment-design.md#what-the-trials-showed) using nearly the same instructions
+without the tool found no clear advantage.
 
 ## Related tools
 
@@ -190,7 +193,7 @@ Outside Truth replaces none of them.
 
 To help, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-- **Small examples only.** One person outside the project has reported that the colour example ran as printed, on Linux.
+- **Small examples only.** Two people outside the project have reported that the colour example ran as described, on Linux.
   We know of nobody who has used the tool on a pipeline of their own.
 - **The reader is trusted.** Check a few of the answers that it reads yourself.
 - **Nothing is enforced.** A pipeline or an agent can read the truth's files, the held-out part included.
@@ -214,5 +217,5 @@ NIST's datasets belong to [Standard Reference Database 140](https://doi.org/10.1
 [their authors' page](https://hajim.rochester.edu/ece/sites/gsharma/ciede2000/). None of
 these sources, and no package's maintainer, endorses this tool.
 
-Code and skill: [MIT licence](LICENSE). [Audit](docs/audit.md) and [draft design](docs/experiment-design.md):
+Code and skill: [MIT licence](LICENSE). [Audit](docs/audit.md) and [trials and plan](docs/experiment-design.md):
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

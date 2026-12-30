@@ -20,7 +20,7 @@ from .scoring import score
 FORMAT = 2
 PARTS = {"open": "every case that is not held out", "held-out": "only the cases set aside"}
 # On stderr, so that stdout holds the result alone.
-WAIT = "Running the declared commands, whose output is not shown. A first run may install packages."
+WAIT = "Running declared commands without showing progress. A first run may install packages."
 
 
 def percent(rate: float) -> str:
@@ -226,7 +226,8 @@ def check(args: argparse.Namespace) -> int:
         raise DeclarationError(f"{args.report} names its declaration by an absolute path")
     declaration, held = load(args.report.resolve().parent / report["declaration"]), report["bound"]
     pipeline, imported = report["pipeline"], report["imported"]
-    print(WAIT, file=sys.stderr)
+    if declaration.tools:
+        print(WAIT, file=sys.stderr)
     now = binding.bind(declaration, strict=False, pipeline=pipeline, imported=imported)
     if changed := binding.changes(held, now):
         print("stale: this report does not hold for what is here now")

@@ -2,6 +2,7 @@
 
 import json
 import platform
+import re
 import shutil
 from pathlib import Path
 
@@ -23,7 +24,21 @@ def measured(tmp_path):
 def test_nothing_changed(measured, capsys):
     capsys.readouterr()
     assert main(["check", str(measured[1])]) == 0
-    assert capsys.readouterr().out.startswith("current")
+    said = capsys.readouterr()
+    assert said.out.startswith("current")
+    assert said.err.startswith("Running declared commands without showing progress.")
+
+
+def test_without_version_commands_check_does_not_say_that_it_runs_any(tmp_path, capsys):
+    declaration = write_project(tmp_path / "p")
+    text = declaration.read_text()
+    declaration.write_text(re.sub(r"\[bind\.tools\]\n(\w.*\n)+", "", text))
+    assert "[bind.tools]" in text and "[bind.tools]" not in declaration.read_text()
+    report = tmp_path / "out.report.json"
+    assert main(["measure", str(declaration), "--report", str(report)]) == 0
+    capsys.readouterr()
+    assert main(["check", str(report)]) == 0
+    assert capsys.readouterr().err == ""
 
 
 @pytest.mark.parametrize("name", ["double.py", "helper.py", "read.py", "truth.toml"])
