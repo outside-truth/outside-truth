@@ -50,11 +50,12 @@ Most pairs were chosen to expose mistakes, so this is not an error rate for ordi
 rows read "0 of 6 wrong" and "0 of 10 wrong". Even so, for 0 of 6, the interval still allows an error rate of up to 46%.
 [More about this example](examples/ciede2000/README.md).
 
-Run it yourself, with Git, [uv](https://docs.astral.sh/uv/) and Python 3.11 or newer, which uv can install. **This installs
-blessed and two packages it needs, and runs them with your rights.** If you do not trust them, work in a container or a
-virtual machine without your keys.
+Run it yourself, with Git, [uv](https://docs.astral.sh/uv/) and Python 3.11 or newer, which uv can install. **These
+commands install outside-truth from the clone, and from PyPI its build and development tools, blessed and whatever those
+need. That code can run with your rights.** If you do not trust it, work in a container or a virtual machine without your
+keys.
 
-The first `measure` may take a while, because it installs these packages without showing progress. It saves its full
+The first `measure` may take a while, because it installs blessed without showing progress. It saves its full
 report as `blessed-1-52-0.report.json` in the folder you run it from; git ignores that file here. It ends with exit
 status 1, because it finds the errors:
 

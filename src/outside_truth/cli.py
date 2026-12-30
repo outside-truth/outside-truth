@@ -226,6 +226,7 @@ def check(args: argparse.Namespace) -> int:
         raise DeclarationError(f"{args.report} names its declaration by an absolute path")
     declaration, held = load(args.report.resolve().parent / report["declaration"]), report["bound"]
     pipeline, imported = report["pipeline"], report["imported"]
+    print(WAIT, file=sys.stderr)
     now = binding.bind(declaration, strict=False, pipeline=pipeline, imported=imported)
     if changed := binding.changes(held, now):
         print("stale: this report does not hold for what is here now")
