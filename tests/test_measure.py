@@ -305,6 +305,28 @@ def test_each_part_has_its_own_default_report(tmp_path, monkeypatch):
     assert parts == {"main.report.json": "open", "main.held-out.report.json": "held-out"}
 
 
+def test_saving_a_report_preserves_an_existing_part_file(tmp_path):
+    declaration = write_project(tmp_path / "p")
+    sibling = declaration.parent / "out.report.json.part"
+    sibling.write_bytes(b"unfinished download")
+    status, report = measure(declaration)
+    assert (status, report["part"]) == (0, "open")
+    assert sibling.read_bytes() == b"unfinished download"
+
+
+def test_failed_report_replacement_leaves_no_temporary_file(tmp_path, monkeypatch, capsys):
+    declaration = write_project(tmp_path / "p")
+    before = set(declaration.parent.iterdir())
+
+    def fail(source, destination):
+        raise OSError("cannot replace report")
+
+    monkeypatch.setattr(os, "replace", fail)
+    assert measure(declaration) == (2, None)
+    assert "cannot replace report" in capsys.readouterr().err
+    assert set(declaration.parent.iterdir()) == before
+
+
 def test_the_report_says_what_it_was_measured_against(tmp_path):
     _, report = measure(write_project(tmp_path / "p"))
     assert report["truth"] == {

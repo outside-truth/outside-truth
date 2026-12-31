@@ -207,9 +207,14 @@ def measure(args: argparse.Namespace) -> int:
             said.append(f"  OTHER RULES than in {name}: {'; '.join(other_rules)}")
         if rest := binding.changes(earlier["bound"], now | {"rules": rules}):
             said.append(f"  Also changed: {few([d.removesuffix(': changed') for d in rest])}")
-    unfinished = path.with_name(path.name + ".part")
-    unfinished.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-    unfinished.replace(path)
+    fd, unfinished = tempfile.mkstemp(dir=path.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as out:
+            out.write(json.dumps(report, indent=2) + "\n")
+        os.replace(unfinished, path)
+    except BaseException:
+        Path(unfinished).unlink(missing_ok=True)
+        raise
     print_report(declaration, report)
     print("", *said, f"Report saved as {path}", sep="\n")
     if other_rules or any(row["errors"] for row in report["classes"]):
