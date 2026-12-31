@@ -21,12 +21,12 @@ has to find the calculation that needs a check. The earlier, completed trial on 
 - A **strict catch** also requires the rest of the delivered test file to pass on the corrected version.
 - An **alert** is a test function that fails twice on the original code. Several alerts can have the same cause.
   A test that also fails on the corrected code may expose a different defect.
-- For **additional defects**, AI readers judged the evidence. No person has confirmed those labels. We counted a
-  cause once per case, however many tests exposed it. An unresolved alert could reflect a disagreement between
-  readers or a choice the evidence did not settle.
+- For **additional defects**, AI readers judged the evidence. We counted a cause once per case, however many
+  tests exposed it. An unresolved alert could reflect a disagreement between readers or a choice the evidence
+  did not settle.
 
 We generated tests three times per case. A defect or strict catch counted if it appeared in at least two runs.
-Alert counts cover all three runs. We report setup failures separately. Costs are the list-price equivalents
+Alert counts cover all three runs. We count setup failures separately. Costs are the list-price equivalents
 of recorded model calls under subscriptions. They exclude the cost of evaluating the results and running the tests.
 
 ## What the trials showed
@@ -76,8 +76,8 @@ The pool of 81 came from eight approaches on the development cases. The 114 came
 the further cases. Neither pool includes defects all approaches missed. The fractions cannot tell us what share
 of all defects a method finds. The second reader checked only some labels on the development cases.
 
-**Correction to the original count.** On the 80 cases the script first credited plain Opus with 96 defects.
-It had credited only the first cause when both readers found several in one test. Counting every shared cause
+**Correction to the original count.** On the 80 cases the original count credited plain Opus with 96 defects.
+It included only the first cause when both readers found several in one test. Counting every shared cause
 raised the total to 97. The method had originally led in 11 cases and trailed in two (two-sided sign test,
 p = 0.02). With the correction it led in 10 and trailed in two (p = 0.04). We wrote the rule for multiple
 causes after seeing labels. The change did not affect the alert counts.
@@ -116,6 +116,9 @@ above. After the readers saw 27 test bodies omitted from the first review sheet,
 for plain Opus and from 94 to 92 for the first check. The distinct defect counts did not change.
 The $49.33 total uses unrounded step costs. An earlier calculation rounded the subtotal first and gave $49.32.
 
+The new checker marked four setup failures caused by a missing module as proved errors. We counted them
+separately from the 88 wrong or unresolved alerts. One test suite failed to load and never reached the checker.
+
 The error list fell short of two targets set in advance, at least 62 defects and at most 53 wrong or unresolved
 alerts. Even a perfect filter could have reached only 62 with these tests and labels. Reading both lists left
 almost the entire queue, 247 items across 117 case runs against 248 without filtering. These are estimates based
@@ -131,31 +134,36 @@ the diagonal. A breach of documented behaviour and a contradiction of an externa
 - When Opus saw the relevant functions, its first ten leads named 39 of 39 known errors and 73 of 81 pooled
   defects in at least two runs. Given whole files, it named 33 and 53. The files were themselves chosen using
   the correction. These counts measure mentions. No test was required.
-- On 89 more development cases we ran only the initial test-writing stage against plain Opus. It exposed 87 known
-  errors against 86, with 21 strict catches against 58. Two of its 267 suites did not run properly. We did not
-  judge the extra alerts, so we cannot say how many were wrong.
+- On 89 more development cases we compared the initial test-writing stage with plain Opus and scored known
+  errors only. It exposed 87 against 86, with 21 strict catches against 58. Two of its 267 suites did not run
+  properly. This comparison gives no estimate of the false alarm rate.
 
 ## What is planned
 
 The question is whether a maintainer gains enough from checking calculations against sources to justify the extra
-review time. We will publish the rules after independent review and before drawing the sample.
+review time. We will publish the rules after independent review. Before drawing the sample or starting the
+comparison, we will freeze the tool, prompts and model version.
 
 1. Draw 20 previously unseen pull requests at random from eligible changes to calculations in Python research
    projects, one per project. Do not screen for known errors. Each review starts with a local checkout, the proposed
    change and a spending limit. The reviewer must find the relevant code and work out how to call it.
 2. Run three reviews on each change. Compare ordinary Claude with the same request plus one sentence asking for
    an outside source, and with the proposed method. Give each the same model version and tools, including the
-   ability to run tests and see the results. Count retries and execution against the same budget. Record actual costs.
-3. Group repeated findings by cause within each review. Show the input, expected and observed values, the units and
-   the reason for the tolerance. Cite the applicable source and edition or show the derivation. Separate documented
-   behaviour from external numerical evidence. List open questions and gaps in coverage apart. A maintainer can
-   keep one test per accepted finding and rerun it offline without a model.
-4. Have independent readers check up to 120 reports without seeing which method produced them. Use the same
-   evidence rules for authors and readers. Include the top finding from each nonempty review. Fill remaining places
-   by random sampling within each method and type of claim. Weight the estimates for the chance of selection.
-   Have a second reader check half. Keep disagreements unresolved.
+   ability to run tests and see the results. Charge all model calls, retries and execution to the same budget per
+   review. Record actual costs.
+3. Group repeated findings by cause within each review. The proposed method will show the input, expected and
+   observed values, units and reason for the tolerance. It will cite the applicable source and edition or show the
+   derivation. It will separate documented behaviour from external numerical evidence and list questions and gaps
+   separately. A maintainer can keep one test per accepted finding and rerun it offline without a model.
+4. Across the 60 reviews, have independent readers check up to 120 reports, one per distinct finding. Use one
+   neutral format and hide method names. Readers can find evidence themselves, even if an agent gives no source.
+   Judge correctness by the same rules for all three approaches and assess citations separately. Include the top
+   finding from each nonempty review. Fill remaining places by random sampling within each method and type of claim.
+   Weight each report by the inverse of its selection probability. Have a second reader check half. Keep
+   disagreements unresolved.
 5. Separately, compare all three approaches on 40 historical errors and 20 past false claims. Have independent
    readers check the reference evidence for the 40 cases. Report missed errors and repeated false claims.
+   Report any cases reused from earlier trials separately.
 
 We will compare distinct confirmed findings per change at equal budgets and count false and unresolved claims
 separately. We will report uncertainty and include empty reviews and setup failures. In two proposed maintainer

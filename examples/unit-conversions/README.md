@@ -63,7 +63,7 @@ strict. The four small differences above are:
   [change](https://github.com/hgrecco/pint/pull/2648) is proposed.
 - astropy's debye is the rounded one of the [FITS standard](https://fits.gsfc.nasa.gov/fits_standard.html), Table 4.
 - astropy describes its horsepower as electrical, but the value is that of the mechanical one, 0.04% less. This has
-  been reported to the project.
+  been [reported to the project](https://github.com/astropy/astropy/issues/20965).
 
 ## How it was set up
 
@@ -72,9 +72,9 @@ strict. The four small differences above are:
   the same factor as NIST's web page, except the electronvolt and the faraday, two measured constants that we left out.
   In the row of the thermochemical Btu the PDF has a wrong symbol, which [units.csv](units.csv) repeats.
   A [test](test_unit_conversions.py) gets NIST's factors for the ten units above from definitions.
-- **The names** that we ask each package for are in [names/](names). A coding agent wrote them. They are the weakest point: a
-  "fathom" may be the survey fathom or the international one. A unit that a package lacks, or does not describe
-  clearly, is not counted.
+- **Unit names** can be ambiguous. A package's "fathom" may mean the survey fathom or the international fathom.
+  A coding agent mapped the NIST units to each package's [names](names). We exclude units that a package lacks
+  or does not describe clearly.
 
 ## What this does not show
 

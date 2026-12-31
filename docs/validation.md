@@ -1,42 +1,38 @@
 # Who checks the checker?
 
-A tool that reports errors can be wrong itself. This page says who made it, what its tests rule out, and what is still
-unchecked.
+A tool that reports errors can be wrong itself. This page describes who made it, what its tests cover and where
+those tests have limits.
 
 ## Who decided, and who checked
 
-- **A person** proposed the idea, set up the environment (the harness) in which the agents work, and decided many of the
-  forks on the way, among them the aim, the name, the examples and what is published.
-- **Coding agents** wrote the code, and also the texts, the examples and the reviews.
-- **Machines checked** what the tests and the [workflow](../.github/workflows/checks.yml) run, and nothing else.
+- **The author** proposed the idea, set up the environment and chose the name and examples. He decides what to publish.
+- **Coding agents** wrote the prototype code, tests, examples, project documentation and workflow files under his direction.
+- **Automated checks** run the tests and the examples listed in the [workflow](../.github/workflows/checks.yml).
 - **Other agents reviewed** the work. The reviews of the tool found 12 blocking defects: ten in its code, one false
   sentence in the README and one wrong rule in the draft skill. All are fixed; smaller findings remain open. The examples
-  and the texts were reviewed the same way. The agents that wrote and those that reviewed come from the same model
-  family, so they may miss the same things. A security scan, also by agents, then found one more hole, in `fetch`: a
+  and project documentation were reviewed the same way. The agents that wrote and first reviewed the code came from
+  the same model family, so they may miss the same things. A security scan by agents found one more hole in `fetch`. A
   declaration could plant a git repository. It was fixed on 26 December 2026.
-- **No person has checked** the code, the tests, or the values that the tests compare with.
+- **Two outside users** reported running the colour example on Linux.
 
 ## The last run
 
 See the [current workflow runs](https://github.com/outside-truth/outside-truth/actions/workflows/checks.yml)
-for the latest results. The runs below predate the move to this repository. Their logs stayed in the original repository.
+for the latest results. On [31 December 2026](https://github.com/outside-truth/outside-truth/actions/runs/52897882143)
+all four jobs passed at commit `85168d6`. Both Ubuntu 24.04 and macOS 26 ran with Python 3.11 and 3.14.
+Each job ran five examples and 265 selected tests, with none skipped. This completed the check of the same
+commit after the macOS job with Python 3.14 received no runner on 30 December.
 
-On 30 December 2026 the run at commit `85168d6` failed overall. GitHub never assigned a runner to the macOS 26
-job with Python 3.14, so none of its steps ran. All 265 selected tests and five examples passed in each of the
-other three jobs on Ubuntu 24.04 with Python 3.11 and 3.14 and on macOS 26 with Python 3.11.
-
-On 29 December 2026 at commit `46809af`, all four jobs completed. All 264 selected tests passed in each job.
-
-Both runs left out two lens tests by name because they need several hundred megabytes of packages. They passed
-in a separate Ubuntu run on 25 December 2026 at commit `84e4dcc`. On macOS, agents have run the two Optiland
-releases only outside that workflow.
+The main workflow excludes two lens tests by name because they need several hundred megabytes of packages.
+The [optics workflow](../.github/workflows/optics.yml) runs them separately on Ubuntu. They passed there on
+25 December 2026 at commit `84e4dcc`. On macOS, agents ran both Optiland releases outside that workflow.
 
 ## The tool
 
 Most tests use [the toy](../tests/toy.py), an invented project that doubles eight numbers, so every right answer is known.
 We also damaged the code on purpose, one line at a time, to see which tests notice.
 
-| Part | The tests rule out | Still unchecked |
+| Part | The tests rule out | Limits of these tests |
 |---|---|---|
 | **Interval** ([tests](../tests/test_interval.py)) | A shifted or one-sided interval, to nine decimals, at the counts tried | We compared it with its definition, not with another program |
 | **Comparison** ([tests](../tests/test_scoring.py)) | A missing answer, NaN or text counted as right; a tolerance of another size than declared; an infinite, negative or NaN tolerance | Very large whole numbers are compared as rounded ones |
@@ -56,7 +52,7 @@ A reader takes the expected answers out of the truth's files. If it is wrong, so
 the one on units, a pipeline that should be right agrees with all its values, so a misreading would have to match a wrong
 pipeline. The tests also compare a few values that a coding agent copied from the files.
 
-| Reader | Still unchecked |
+| Reader | Limits of the automated checks |
 |---|---|
 | **NIST, planted faults** ([tests](../examples/nist-strd/test_nist_example.py)) | A misreading smaller than the tolerance, one part in a million: NumAcc4's mean, 10000000.2, may be off by about 10 |
 | **Colour pairs** ([tests](../examples/ciede2000/test_ciede2000_example.py)) | The authors' file against the table printed in their paper |

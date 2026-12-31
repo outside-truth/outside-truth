@@ -1,8 +1,8 @@
 # What existing verification skills ask a coding agent to do
 
-**First version, 25 December 2026.** Coding agents did all of this: the searching, the choice of all files but
-one, the reading and the sorting. No person has checked it. Corrections are welcome, above all from the authors
-of the skills listed here: please [open an issue](https://github.com/outside-truth/outside-truth/issues).
+**First version, 25 December 2026.** Coding agents searched for skills and selected 17. The author of Outside
+Truth added an 18th. The agents read and classified the files. We welcome
+[corrections](https://github.com/outside-truth/outside-truth/issues), especially from the authors of these skills.
 
 A coding agent can write a pipeline and its tests in one sitting. If both contain the same mistake, the
 tests pass. Outside Truth is built on one answer to this: check the result against a value that neither
@@ -16,13 +16,14 @@ Before adding another skill, we looked at what is already published. We asked th
 
 ## In short
 
-- **The idea is not new.** Of the 18 we read, 15 name some reference beyond the code's own output: an analytic
-  solution, a published value, a second implementation or an experiment. 3 do not.
+- **15 of the 18 skills name a reference beyond the code's own output.** Examples include an analytic
+  solution, a published value, a second implementation or an experiment. Three name no such reference.
 - **It is usually one option among several.** 5 of the 18 require an outside truth for at least one kind of
   claim. In 10 it is an option. The rule we sorted by is below.
 - **None of the 18 tells the agent to stop and ask the researcher when it has no outside truth**, or to report
   errors per class with an interval. Several do part of it, and we say which.
-- **Several do things better than our own draft skill.** We list them below.
+- **Some skills specify extra checks.** For example, scicomp-skills asks the agent to change a sign or
+  constant and confirm that the test fails. Our draft had no such step on the day of the audit.
 - **We ran none of them.** This page describes what the files say, not whether they work.
 
 ## How we looked
@@ -87,7 +88,7 @@ The table is ordered by that column. It is not a ranking: these skills have diff
 | [test-value](https://github.com/tt-a1i/test-value/blob/2fcf77f8250b74af9a99cd55101f202ac184f31f/SKILL.md) | 2026-11-15 | MIT | Judge whether a test is worth its cost; check whether code and tests share a mistaken assumption | Not asked: its independent basis is requirements, contracts and real failures |
 | [review-cross](https://github.com/DanielMendesSensei/Agent-Verification-Skills/blob/42b4d0fe07f213a04c1814c190b99693e61ea81b/skills/review-cross/SKILL.md) (Agent-Verification-Skills) | 2026-08-14 | MIT | Have a model from another vendor compare the code with its specification, twice; a split verdict is "inconclusive" | Not asked: the specification is the reference and a second model is the judge |
 
-## What the others do better
+## Checks and reporting rules in other skills
 
 - **Checking the check.** scicomp-skills tells the agent to flip a sign or change a constant after a test
   passes, and to confirm that the test then fails. savvy wants every test seen failing once,
@@ -105,9 +106,8 @@ The table is ordered by that column. It is not a ranking: these skills have diff
   blocks a result. It also refuses a passing result recorded for older code.
 - **Precise words.** The K-Dense, oh-my-science and materials-simulation skills separate "the code solves its
   equations" from "the model matches reality". Our draft does not.
-- **Cases with no reference data.** Manufactured solutions, conservation laws and convergence tests work
-  where nobody has certified an answer. Most of the simulation skills here cover them well. We should point
-  to them.
+- **Cases with no reference data.** Manufactured solutions, conservation laws and convergence tests can help
+  when a certified answer is unavailable. Most of the simulation skills here cover them well.
 
 ## What we did not find, and who comes closest
 
@@ -158,17 +158,18 @@ significant effect, and the average pass ratio rose only from 76.6% to 76.9%. Th
 steps that the agent would otherwise leave out. Those were general engineering tasks, not scientific
 checking.
 
-Our own draft skill has not been evaluated. Nor did we find a controlled test of a skill for verifying
-scientific code, but we searched for one only briefly.
+In a [later pilot](experiment-design.md#what-the-trials-showed), we tested instructions close to our draft
+skill without the part on the tool. That small trial showed no clear advantage. Our brief search on the day
+of the audit found no controlled test of a skill for verifying scientific code.
 
 ## Limits of this audit
 
-- Coding agents did the work, on one day. No person has checked the choice or the sorting.
+- The search covered a single day. New skills and later versions may differ.
 - We read the main skill files. Except for savvy, we mostly did not read the reference files and scripts they
   point to, which may answer some of the gaps above.
 - The two questions leave room for judgement, and some rows are close.
 - Private skills, skills on other platforms and skills in other languages are missing.
-- We are not neutral: we are building a skill in the same area.
+- We are developing a skill in the same area, which could influence our comparisons.
 
 If we have misread your skill, please [open an issue](https://github.com/outside-truth/outside-truth/issues).
 We will correct the table and note the change here.

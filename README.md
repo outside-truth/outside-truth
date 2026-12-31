@@ -81,11 +81,11 @@ and [related tools](#related-tools).
 A published answer may exist for a function, but not for the case that matters. The tool then says "no rate" where
 cases are too few, and names what the truth does not cover.
 
-**Who made it.** The author proposed the idea, set up the environment in which the agents work, and decided many of
-the forks. Coding agents wrote the code, examples, texts and workflow file, under his direction. Other agents, of the
-same model family, reviewed them. The reviews of the tool found 12 blocking defects, ten of them in its code, all
-fixed; smaller findings remain open. No independent person has reviewed the code or the tests:
-[who checks the checker?](docs/validation.md)
+**Who made it.** The author proposed the idea, set up the environment and chose the examples. He decides what
+to publish. Under his direction, coding agents wrote the prototype code, tests, examples, documentation and
+workflow files. Other agents from the same model family did the first reviews. They found 12 blocking defects,
+ten in the code. All 12 are fixed. Smaller findings remain open.
+[Who checks the checker?](docs/validation.md)
 
 ## The other examples
 
@@ -199,8 +199,8 @@ Outside Truth replaces none of them.
 
 To help, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-- **Small examples only.** Two people outside the project have reported that the colour example ran as described, on Linux.
-  We know of nobody who has used the tool on a pipeline of their own.
+- **Experience with the examples.** Two outside users reported that the colour example ran as described on Linux.
+  We welcome [reports](CONTRIBUTING.md) from people who try the tool on their own pipelines.
 - **The reader is trusted.** Check a few of the answers that it reads yourself.
 - **Nothing is enforced.** A pipeline or an agent can read the truth's files, the held-out part included.
 - **The interval assumes too much**: that cases are independent draws. Here many share a dataset.

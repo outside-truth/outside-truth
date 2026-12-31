@@ -9,7 +9,7 @@ version = "reports of 6 August, 14 August and 22 September 2026"
 established_by = "three users of Ansys Zemax OpticStudio; a trace of our own gives the same values"
 does_not_cover = [
   "ray tracing, wavefronts, MTF, mirrors, tolerancing: only third-order sums are compared",
-  "lenses in general: the project chose these three of its own, and two faults cause every error",
+  "lenses in general: the project chose these three, and one error in ray height explains all six wrong colour terms",
   "whether OpticStudio printed these values: they are what its users reported",
 ]
 directory = "truth"
