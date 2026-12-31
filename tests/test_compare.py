@@ -1,7 +1,7 @@
 """`measure` beside an earlier report: which cases changed sides, and whether the rules did."""
 
 import json
-from pathlib import Path
+import os
 
 import pytest
 from toy import write_project
@@ -280,13 +280,26 @@ def test_a_report_that_is_not_there(declaration, run, capsys):
 
 def test_a_crash_while_writing_keeps_the_old_report(declaration, run, tmp_path, monkeypatch):
     run()
-    before = (tmp_path / "main.report.json").read_text()
-    write = Path.write_text
+    report = tmp_path / "main.report.json"
+    before = report.read_bytes()
+    files = set(tmp_path.iterdir())
+    fdopen = os.fdopen
 
-    def full_disk(path, text, **more):
-        write(path, text[:100], **more)
-        raise OSError("No space left on device")
+    def full_disk(*args, **kwargs):
+        stream = fdopen(*args, **kwargs)
+        write = stream.write
 
-    monkeypatch.setattr(Path, "write_text", full_disk)
-    assert run()[0] == 2
-    assert (tmp_path / "main.report.json").read_text() == before
+        def partial_write(text):
+            write(text[:100])
+            stream.flush()
+            raise OSError("No space left on device")
+
+        monkeypatch.setattr(stream, "write", partial_write)
+        return stream
+
+    monkeypatch.setattr(os, "fdopen", full_disk)
+    status, out, _ = run()
+    assert status == 2
+    assert "No space left on device" in out
+    assert report.read_bytes() == before
+    assert set(tmp_path.iterdir()) == files
