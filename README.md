@@ -72,8 +72,10 @@ calculation and reports where the results differ. The declaration format will ch
 
 **Proposed next step.** We plan to let a maintainer start with a Python pull request. An agent would find the
 calculation to check and look for an independent answer. Each finding would include a test to run offline.
-We have yet to measure what this adds over an ordinary review at the same budget. Our earlier trials compared
-ways of asking agents for tests without using this tool.
+We will compare one agent using a reusable skill with a sequence of roles for finding, testing and challenging
+possible errors. An ordinary review will show what the skill adds. All three will have the same budget.
+We will publish the tool, skill and results whichever approach works best. Our earlier trials compared ways of
+asking agents for tests without using this tool.
 
 Read [the trials and the plan](docs/experiment-design.md), [a dated audit of 18 published skills](docs/audit.md)
 and [related tools](#related-tools).

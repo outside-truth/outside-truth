@@ -140,21 +140,24 @@ the diagonal. A breach of documented behaviour and a contradiction of an externa
 
 ## What is planned
 
-The question is whether a maintainer gains enough from checking calculations against sources to justify the extra
-review time. We will publish the rules after independent review. Before drawing the sample or starting the
-comparison, we will freeze the tool, prompts and model version.
+Can one agent with a reusable set of instructions do as well as a sequence of specialised roles? We will develop
+an agent skill that asks the agent to identify the rule a calculation should follow, find supporting evidence and
+test for a violation. We will publish the study plan after independent review and freeze the tool, skill, prompts
+and model version before drawing the sample or starting the comparison.
 
 1. Draw 20 previously unseen pull requests at random from eligible changes to calculations in Python research
    projects, one per project. Do not screen for known errors. Each review starts with a local checkout, the proposed
    change and a spending limit. The reviewer must find the relevant code and work out how to call it.
-2. Run three reviews on each change. Compare ordinary Claude with the same request plus one sentence asking for
-   an outside source, and with the proposed method. Give each the same model version and tools, including the
-   ability to run tests and see the results. Charge all model calls, retries and execution to the same budget per
-   review. Record actual costs.
+2. Run three reviews on each change. The main comparison is between one Claude agent using the skill throughout
+   and a sequence of roles that find possible errors, test them and challenge the findings. A third, ordinary
+   Claude review without the skill measures what the instructions add. Give all three the same model version,
+   project context, tools, evidence rules and access to test results. Count all model calls, retries and execution
+   against the same budget per review. Record actual costs.
 3. Group repeated findings by cause within each review. The proposed method will show the input, expected and
    observed values, units and reason for the tolerance. It will cite the applicable source and edition or show the
-   derivation. It will separate documented behaviour from external numerical evidence and list questions and gaps
-   separately. A maintainer can keep one test per accepted finding and rerun it offline without a model.
+   derivation. It will distinguish external standards, mathematical rules and documented behaviour, and list
+   questions and gaps separately. A maintainer can keep one test per accepted finding and rerun it offline
+   without a model.
 4. Across the 60 reviews, have independent readers check up to 120 reports, one per distinct finding. Use one
    neutral format and hide method names. Readers can find evidence themselves, even if an agent gives no source.
    Judge correctness by the same rules for all three approaches and assess citations separately. Include the top
@@ -171,11 +174,12 @@ pilots we will test whether a decision takes five minutes or less. We will also 
 and questions, whether another person can rerun the tests and which ones the project keeps. Neither pilot is
 confirmed. Public examples can demonstrate the tool but cannot supply missing maintainer timings.
 
-We will recommend a new approach only if it finds more confirmed defects per change without increasing cost or the
-combined number of false claims, unresolved reports and questions. A question counts once. If the results are
-inconclusive, ordinary review stays the default. We will publish the tool and results regardless of the outcome.
-If ordinary Claude does best, we also plan to package the review steps as an optional agent skill. This comparison
-replaces the proposed rule for switching defaults on individual functions.
+We will recommend the sequence of roles only if it finds more confirmed defects per change than one agent using
+the skill without increasing cost or the combined number of false claims, unresolved reports and questions.
+A question counts once. If the single agent using the skill wins, we will recommend the skill. If the results
+are inconclusive, ordinary review stays the default. Whatever the outcome, we will publish the tool, the study
+results and the exact instructions tested as a reusable agent skill. This comparison replaces the proposed
+rule for switching defaults on individual functions.
 
 ## What this study cannot show
 
