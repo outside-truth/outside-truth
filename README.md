@@ -67,10 +67,16 @@ git clone https://github.com/outside-truth/outside-truth && cd outside-truth &&
 
 ## Where it stands
 
-**Early prototype (0.0.1).** The declaration format will change. Whether the tool catches more than an agent's own
-tests has not been measured. Trials of ways to ask an agent for tests, run without the tool, gave a narrow and mixed
-result: see [the trials and the plan](docs/experiment-design.md). Others work on this too: see
-[a dated audit of 18 published skills](docs/audit.md) and [related tools](#related-tools).
+**Early prototype (0.0.1).** Today you supply the calculation and the reference answers. Outside Truth runs the
+calculation and reports where the results differ. The declaration format will change.
+
+**Proposed next step.** We plan to let a maintainer start with a Python pull request. An agent would find the
+calculation to check and look for an independent answer. Each finding would include a test to run offline.
+We have yet to measure what this adds over an ordinary review at the same budget. Our earlier trials compared
+ways of asking agents for tests without using this tool.
+
+Read [the trials and the plan](docs/experiment-design.md), [a dated audit of 18 published skills](docs/audit.md)
+and [related tools](#related-tools).
 
 A published answer may exist for a function, but not for the case that matters. The tool then says "no rate" where
 cases are too few, and names what the truth does not cover.

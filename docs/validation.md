@@ -18,12 +18,18 @@ unchecked.
 
 ## The last run
 
-On 26 December 2026, at commit 898475c, [GitHub's machines](https://github.com/outside-truth/outside-truth/actions/runs/51888886921)
-ran 264 tests and five of the examples on Ubuntu 24.04 (x86_64) and macOS 26 (Apple silicon), each with Python 3.11 and
-3.14. All passed, and none was skipped. Two tests of the lens example, which need several hundred megabytes of packages,
-were left out by name. They passed in [a run of their own](https://github.com/outside-truth/outside-truth/actions/runs/51735950033)
-on Ubuntu the day before, at commit 84e4dcc. On macOS the two releases of Optiland
-have run only outside that workflow, started by coding agents.
+See the [current workflow runs](https://github.com/outside-truth/outside-truth/actions/workflows/checks.yml)
+for the latest results. The runs below predate the move to this repository. Their logs stayed in the original repository.
+
+On 30 December 2026 the run at commit `85168d6` failed overall. GitHub never assigned a runner to the macOS 26
+job with Python 3.14, so none of its steps ran. All 265 selected tests and five examples passed in each of the
+other three jobs on Ubuntu 24.04 with Python 3.11 and 3.14 and on macOS 26 with Python 3.11.
+
+On 29 December 2026 at commit `46809af`, all four jobs completed. All 264 selected tests passed in each job.
+
+Both runs left out two lens tests by name because they need several hundred megabytes of packages. They passed
+in a separate Ubuntu run on 25 December 2026 at commit `84e4dcc`. On macOS, agents have run the two Optiland
+releases only outside that workflow.
 
 ## The tool
 

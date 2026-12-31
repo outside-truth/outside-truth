@@ -1,123 +1,188 @@
 # When an agent's test raises an alarm, who is right?
 
-**Trials so far and the plan, 30 December 2026.** Licence: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+**Trials and proposed study, 31 December 2026** · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
-A coding agent can be asked to test code against a published source instead of against itself. It then finds errors,
-and it also raises false alarms. This page says what small trials have shown, and what is planned next. **None of
-these trials used the tool in this repository**: they compared ways of asking a model for tests. The trial cases
-and raw results are not in this repository yet.
+A coding agent can compare a calculation with a published result. When the two differ, the agent may have found
+a bug, used the wrong reference or made a mistake in the test. How often can a maintainer tell which happened,
+and how much time does it take?
 
-This page replaces a [draft design of 25 December
-2026](https://github.com/outside-truth/outside-truth/blob/46809afb9c3928f7ab0595516e4cd13e229ae796/docs/experiment-design.md),
-which was not carried out as written. It planned four conditions on 24 to 40 faults, a screening first, and one main
-question: does the method catch more faults? The question has changed since, after results had been seen.
+**The trials below compared ways of asking agents for tests.** None used the Outside Truth tool in this repository.
+The cases and raw trial results are not included here. The proposed pull request study has not started.
 
-## Words used here
+The [draft of 25 December 2026](https://github.com/outside-truth/outside-truth/blob/46809afb9c3928f7ab0595516e4cd13e229ae796/docs/experiment-design.md)
+proposed four conditions on 24 to 40 faults, with a screening step. We changed that design. On 30 December
+we proposed a follow-up on 200 selected functions. We now plan to start with whole pull requests, so the agent
+has to find the calculation that needs a check. The earlier, completed trial on 200 functions is described below.
 
-- **Known error:** a mistake that a project later corrected, with the faulty and the corrected version.
-- **Caught:** in at least two of three runs, a test fails on the faulty code and passes on the corrected code, and no
-  test in the same file fails on the corrected code.
-- **Alarm:** a test that fails on the code as it is.
-- **Real:** judged a real defect by two model readers, not yet by the maintainers. Only the known errors are settled
-  by a script. An alarm judged wrong, or left open, is *unreal*.
+## How we counted the earlier trials
+
+- A **known error** is a mistake a project later corrected. A test exposes it if it fails twice on the faulty
+  version and passes twice on the corrected one.
+- A **strict catch** also requires the rest of the delivered test file to pass on the corrected version.
+- An **alert** is a test function that fails twice on the original code. Several alerts can have the same cause.
+  A test that also fails on the corrected code may expose a different defect.
+- For **additional defects**, AI readers judged the evidence. No person has confirmed those labels. We counted a
+  cause once per case, however many tests exposed it. An unresolved alert could reflect a disagreement between
+  readers or a choice the evidence did not settle.
+
+We generated tests three times per case. A defect or strict catch counted if it appeared in at least two runs.
+Alert counts cover all three runs. We report setup failures separately. Costs are the list-price equivalents
+of recorded model calls under subscriptions. They exclude the cost of evaluating the results and running the tests.
 
 ## What the trials showed
 
-**A pilot of our draft skill did not show a gain.** On 39 known errors, a small model received one
-of three sets of instructions: a close version of the [skill](../skills/outside-truth/SKILL.md)
-without the section on the tool, ordinary testing advice, or no extra guidance. The pilot found no
-clear advantage for the skill and had little power to detect a modest gain.
+### A draft skill and a first attempt without the code
 
-**Our first design lost.** The small model (Claude Haiku 5.5) wrote tests from published sources without seeing the
-code, and further calls checked each source and value. On the same 39 errors, with three runs each:
+On 39 known errors, a small model received one of three sets of instructions. We compared a close version of the
+[skill](../skills/outside-truth/SKILL.md) without the part on the tool with ordinary testing advice and with no extra
+guidance. The pilot showed no clear advantage for the skill and had little power to detect a modest gain.
 
-| Recipe | Errors caught |
+Our first design had Claude Haiku 5.5 write tests from published sources without seeing the code.
+Further calls checked each source and value. Showing the code worked better on the same 39 cases.
+
+| Instructions | Strict catches out of 39 |
 |---|---|
-| First design, tests written without sight of the code | 4 |
-| The same small model, simply shown the code | 16 |
-| The same small model, shown the code, one sentence more | 24 |
-| A larger model (Claude Opus 5.6), shown the code, the same sentence more | 26 |
+| Haiku 5.5 without the code | 4 |
+| Haiku 5.5 with the code | 16 |
+| Haiku 5.5 with the code and one extra sentence | 24 |
+| Claude Opus 5.6 with the code and the extra sentence | 26 |
 
-The added sentence asks for a check against a published source and warns of false alarms.
+The extra sentence asked for a check against a published source and warned about false alarms.
 
-**A second method was ahead, narrowly.** We asked Claude Opus 5.6 to check each item in the code
-against a published source and write tests. It then reviewed the test results and revised its test
-file. A cheaper model, the *sceptic*, throws out alarms where it can show that they are not real. If
-the first model changed a test until the code passed, the first form of that test counts. The *plain
-prompt* is a simple request for tests to the same model, in a single call: it never saw its tests
-run, and its alarms did not pass through the sceptic. The method was developed on the 39 open cases,
-so these prove little. The 80 closed cases were not used while it was developed.
+### A second method found more defects at higher cost
 
-| Counted if shown in two of three runs | method, 39 open | plain, 39 open | method, 80 closed | plain, 80 closed |
+Claude Opus 5.6 checked individual parts of the code against published sources and wrote tests. It saw the
+failures and revised its tests. Claude Sonnet 5.6 examined the failures and removed alerts it could refute.
+If a revision made a failing test pass on the original code, we also considered the original version of that test.
+Plain Opus received one request for tests with the same space limits. It got no execution feedback or second review.
+
+We developed this method on the 39 cases. After seeing those results, we changed the main measure from strict
+catches to distinct defects. A strict catch can be lost when a test exposes an additional defect. We chose the
+new measure before seeing results on two further sets of 38 and 42 cases.
+
+| Measure | Method, 39 | Plain, 39 | Method, 80 | Plain, 80 |
 |---|---|---|---|---|
-| Known errors shown | 39 | 37 | 78 | 75 |
-| Distinct real defects shown, known ones included | 68 | 52 | 109 | 96 |
-| Share of alarms that are real, all runs | 94.4% | 96.2% | 92.7% | 92.5% |
-| Cases with the known error shown, no unreal alarm | 32 | 35 | 63 | 61 |
-| Known errors caught | 15 | 21 | 47 | 53 |
-| List price per real defect, US$ | 1.51 | 0.27 | 1.67 | 0.32 |
+| Known errors exposed | 39 | 37 | 78 | 75 |
+| Additional defects credited | 29 | 15 | 31 | 22 |
+| Distinct defects, corrected count | 68 of 81 | 52 of 81 | 109 of 114 | 97 of 114 |
+| Strict catches | 15 | 21 | 47 | 53 |
+| Wrong or unresolved alerts | 53 | 30 | 130 | 120 |
+| Share of alerts credited to a defect | 94.4% | 96.2% | 92.7% | 92.5% |
+| Cases exposing the known error without wrong or unresolved alerts | 32 | 35 | 63 | 61 |
+| Total model cost, USD | 102.55 | 14.17 | 181.97 | 30.63 |
+| Model cost per credited defect, USD | 1.51 | 0.27 | 1.67 | 0.32 |
 
-The table gives the script's original counts. Before the correction described below, the method
-showed more real defects than the plain prompt in 11 closed cases and fewer in 2 (p = 0.02).
+The pool of 81 came from eight approaches on the development cases. The 114 came from the two approaches on
+the further cases. Neither pool includes defects all approaches missed. The fractions cannot tell us what share
+of all defects a method finds. The second reader checked only some labels on the development cases.
 
-**What weakens this result:**
+**Correction to the original count.** On the 80 cases the script first credited plain Opus with 96 defects.
+It had credited only the first cause when both readers found several in one test. Counting every shared cause
+raised the total to 97. The method had originally led in 11 cases and trailed in two (two-sided sign test,
+p = 0.02). With the correction it led in 10 and trailed in two (p = 0.04). We wrote the rule for multiple
+causes after seeing labels. The change did not affect the alert counts.
 
-- One of the 11 was an artefact of the labelling: the plain prompt had shown that defect too.
-  **After correction, the method showed 109 distinct real defects and the plain prompt 97. The
-  method led in 10 cases and trailed in 2 (p = 0.04).**
-- That is fragile. Four of the ten wins are doubtful corner cases. The first case of each project alone gives 7 to 2
-  (p = 0.18). Without the six cases in which the method saw a project's own paper or documentation, it is 9 to 2
-  (p = 0.065); none of these showed the error or its correction.
-- The method caught 47 known errors across the 80 closed cases, compared with 53 for the plain
-  prompt. At list prices, the method cost about five times as much per real defect as the plain
-  prompt. We also tried adding one sentence to the plain prompt on 38 of the 80 cases. That version
-  caught 28 known errors, compared with 21 for the method.
-- The main question became "how many distinct real defects does each show?" after all results on the 39 open cases had
-  been seen, and before any result of the closed cases was read. The rule for tests that show several defects came
-  after the labels.
-- No person has confirmed the further defects. One of the two model readers often could not open the cited source.
-- Every case held a known error. This says little about ordinary code.
+**Limits of this comparison**
 
-**In ordinary code, far fewer alarms may be real.** In a first trial of another recipe, since dropped, 153 of 200
-functions could be compared and 24 raised an alarm. Two model readers held 10 of these to be real errors; 13 were
-faults of the test, and one stayed contested.
+- Four of the ten gains concern doubtful corner cases. Taking the first case per project gives seven gains and
+  two losses (p = 0.18). Excluding six cases where the method saw the project's paper or documentation gives
+  nine gains and two losses (p = 0.065). Those sources did not reveal the error or its fix.
+- One AI reader often could not open the cited source. On the 80 cases the two readers judged one alert wrong
+  and left 129 unresolved for the method. For plain Opus those counts were 15 and 105.
+- The method cost about five times as much per credited defect. By the strict measure it trailed plain Opus,
+  47 to 53. On the first 38 cases the extra sentence gave 28 strict catches against 21 for the method.
+  We did not run that comparison on the remaining 42.
+- All these cases contained a known error. In a separate trial on ordinary code, since dropped, we could compare
+  153 of 200 functions. Of the 24 that raised an alert, two AI readers accepted ten as errors, judged 13 to be
+  mistakes in the tests and left one disputed.
+
+### A shortlist and a three-way check
+
+On the same 39 development cases we asked Opus to rank possible problems. Sonnet wrote and revised tests for
+the first ten leads. We then used the saved test results to compare two ways of reviewing failures. The first
+kept or dropped each alert. The second marked it as an error, a question or a mistake in the test.
+
+| On the 39 cases | Plain Opus | First check | New check, errors | New check, errors and questions |
+|---|---|---|---|---|
+| Known errors exposed | 37 | 38 | 39 | 39 |
+| Distinct defects out of 81 | 52 | 58 | 59 | 62 |
+| Strict catches | 21 | 18 | 19 | 14 |
+| Wrong or unresolved alerts | 38 | 92 | 88 | 120 |
+| Estimated items per case per run after grouping | 1.50 | 1.86 | 1.87 | 2.11 |
+| Total model cost, USD | 14.17 | 43.12 | 49.33 | 49.33 |
+
+This table uses a fresh reading of both approaches. That is why the plain Opus alert count differs from 30
+above. After the readers saw 27 test bodies omitted from the first review sheet, the counts changed from 41 to 38
+for plain Opus and from 94 to 92 for the first check. The distinct defect counts did not change.
+The $49.33 total uses unrounded step costs. An earlier calculation rounded the subtotal first and gave $49.32.
+
+The error list fell short of two targets set in advance, at least 62 defects and at most 53 wrong or unresolved
+alerts. Even a perfect filter could have reached only 62 with these tests and labels. Reading both lists left
+almost the entire queue, 247 items across 117 case runs against 248 without filtering. These are estimates based
+on grouping by cause. We did not measure anyone's time.
+
+Of 110 alerts the readers left open, the new checker marked 83 as proved. The checker could take the project's
+own words as proof. The readers required outside evidence. For example, a package promised ones on a table's
+diagonal and returned missing values. Both readers left this open because the published method did not specify
+the diagonal. A breach of documented behaviour and a contradiction of an external standard need separate labels.
+
+### What changes when the agent has to find the code?
+
+- When Opus saw the relevant functions, its first ten leads named 39 of 39 known errors and 73 of 81 pooled
+  defects in at least two runs. Given whole files, it named 33 and 53. The files were themselves chosen using
+  the correction. These counts measure mentions. No test was required.
+- On 89 more development cases we ran only the initial test-writing stage against plain Opus. It exposed 87 known
+  errors against 86, with 21 strict catches against 58. Two of its 267 suites did not run properly. We did not
+  judge the extra alerts, so we cannot say how many were wrong.
 
 ## What is planned
 
-Not started. The rules will be published before the first run, after an independent reviewer has approved them.
+The question is whether a maintainer gains enough from checking calculations against sources to justify the extra
+review time. We will publish the rules after independent review and before drawing the sample.
 
-- **Ordinary code:** 200 functions from at least 50 projects, at most four from each, where a published answer can be
-  expected.
-- **Three recipes,** each run three times with the same model: the plain prompt, the same with the added sentence, and
-  the second method.
-- **People judge.** Outside readers see the promise of the function, the inputs, the two values and the sources, but
-  not which recipe raised the alarm. "Cannot tell" is an allowed answer, and counts as unresolved.
-- **Known errors:** the recipes also run on these, and on 48 places where an error was once claimed wrongly.
+1. Draw 20 previously unseen pull requests at random from eligible changes to calculations in Python research
+   projects, one per project. Do not screen for known errors. Each review starts with a local checkout, the proposed
+   change and a spending limit. The reviewer must find the relevant code and work out how to call it.
+2. Run three reviews on each change. Compare ordinary Claude with the same request plus one sentence asking for
+   an outside source, and with the proposed method. Give each the same model version and tools, including the
+   ability to run tests and see the results. Count retries and execution against the same budget. Record actual costs.
+3. Group repeated findings by cause within each review. Show the input, expected and observed values, the units and
+   the reason for the tolerance. Cite the applicable source and edition or show the derivation. Separate documented
+   behaviour from external numerical evidence. List open questions and gaps in coverage apart. A maintainer can
+   keep one test per accepted finding and rerun it offline without a model.
+4. Have independent readers check up to 120 reports without seeing which method produced them. Use the same
+   evidence rules for authors and readers. Include the top finding from each nonempty review. Fill remaining places
+   by random sampling within each method and type of claim. Weight the estimates for the chance of selection.
+   Have a second reader check half. Keep disagreements unresolved.
+5. Separately, compare all three approaches on 40 historical errors and 20 past false claims. Have independent
+   readers check the reference evidence for the 40 cases. Report missed errors and repeated false claims.
 
-**The rule for a recommendation.** Another recipe replaces the plain prompt only if it
+We will compare distinct confirmed findings per change at equal budgets and count false and unresolved claims
+separately. We will report uncertainty and include empty reviews and setup failures. In two proposed maintainer
+pilots we will test whether a decision takes five minutes or less. We will also record total time including setup
+and questions, whether another person can rerun the tests and which ones the project keeps. Neither pilot is
+confirmed. Public examples can demonstrate the tool but cannot supply missing maintainer timings.
 
-1. shows more true defects, function by function (sign test, 5%);
-2. adds fewer than 10 false or unresolved alarms per 100 functions, even at the high end of the 95% interval;
-3. misses at most one in ten of the known errors that the plain prompt shows.
+We will recommend a new approach only if it finds more confirmed defects per change without increasing cost or the
+combined number of false claims, unresolved reports and questions. A question counts once. If the results are
+inconclusive, ordinary review stays the default. We will publish the tool and results regardless of the outcome.
+If ordinary Claude does best, we also plan to package the review steps as an optional agent skill. This comparison
+replaces the proposed rule for switching defaults on individual functions.
 
-If the study cannot tell, we will say so, and the plain prompt stays. All results will be published, whatever the
-outcome.
+## What this study cannot show
 
-## What it cannot show
-
-- Small differences. With no function against it, a recipe must be ahead in at least six.
-- Anything about code that has no published answer.
-- Whether a model remembered a public correction. This can flatter every recipe on known errors.
+Twenty changes may leave small differences unresolved. A model may remember an old public fix. Some calculations
+have no independent reference, and a passing test only covers its inputs. An empty review cannot certify a change.
 
 ## Prior studies
 
-- **Pointing the other way:** agents' tests caught all five planted faults that changed a computed number
+- Agents' tests caught all five planted faults that changed a computed number
   ([arXiv 2612.04471](https://arxiv.org/abs/2612.04471)). One workflow, and the tests followed criteria that a scientist had fixed.
 - Tests written after faulty code found 14% of faults, and tests written without seeing it 25%
-  ([arXiv 2607.05139](https://arxiv.org/abs/2607.05139)). Programming benchmarks, not science.
+  ([arXiv 2607.05139](https://arxiv.org/abs/2607.05139)). Programming benchmarks, outside science.
 - The best of eight agents turned 64.4% of 149 real scientific-software issues into working tests
   ([SciTestBench](https://scitestbench.github.io/)). It was given the issue text.
 - A model's tests found 69% of 29 real bugs, and human tests 17.2%
   ([arXiv 2606.08588](https://arxiv.org/abs/2606.08588)). The model was given the bug's patch.
 - Curated skills raised the pass rate from 33.9% to 50.5% on 87 tasks
-  ([arXiv 2602.12670](https://arxiv.org/abs/2602.12670)). Not about tests, and with no placebo.
+  ([arXiv 2602.12670](https://arxiv.org/abs/2602.12670)). This trial had no placebo and did not concern tests.
