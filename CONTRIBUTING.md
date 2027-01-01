@@ -5,7 +5,7 @@ send are reports, not code:
 
 - **Run an example** by following the README, and tell us what happened with the
   [I ran the example](https://github.com/outside-truth/outside-truth/issues/new?template=ran-the-example.yml)
-  form. Any of the six examples helps. Getting stuck is as useful as reaching the end.
+  form. Any of the seven examples helps. Getting stuck is as useful as reaching the end.
 - **Correct the [audit](docs/audit.md)** if it misreads your skill, or misses one.
 - **Name a truth from your field**: a dataset or sample with answers that someone else established. Say who
   established it, where it is, its terms of use, and what it does not cover.
@@ -17,8 +17,9 @@ Do not put private or personal data in an issue: issues are public.
 ## Changing the code
 
 Please open an issue before a large change. Tests that need downloaded files or packages are skipped until these
-commands have run, from the repository's folder. They download about 150 MB on a Mac with Apple silicon and 210 MB on
-Linux, by PyPI's file sizes, and Python 3.12 and 3.14 if they are missing. The `measure` commands for `blessed-1-52-0` and
+commands have run, from the repository's folder. The five examples before Quade download about 150 MB on a Mac with
+Apple silicon and 210 MB on Linux, by PyPI's file sizes. Quade installs its own pinned packages. uv also installs Python
+3.12 and 3.14 if they are missing. The `measure` commands for `blessed-1-52-0` and
 `pingouin-0-6-0` end with exit status 1, because those releases have the bug. So does the
 one on unit conversions, because it finds errors:
 
@@ -28,12 +29,14 @@ uv run outside-truth fetch examples/ciede2000/truth.toml
 uv run outside-truth fetch examples/partial-correlation/truth.toml
 uv run outside-truth fetch examples/census-pums/truth.toml
 uv run outside-truth fetch examples/unit-conversions/truth.toml
+uv run outside-truth fetch examples/quade/truth.toml
 uv run outside-truth measure examples/ciede2000/truth.toml --pipeline blessed-1-52-0
 uv run outside-truth measure examples/ciede2000/truth.toml --pipeline blessed-1-53-0
 uv run outside-truth measure examples/partial-correlation/truth.toml --pipeline pingouin-0-6-0
 uv run outside-truth measure examples/partial-correlation/truth.toml --pipeline pingouin-0-6-1
 uv run outside-truth measure examples/census-pums/truth.toml --pipeline sound
 uv run outside-truth measure examples/unit-conversions/truth.toml
+uv run outside-truth measure examples/quade/truth.toml --pipeline scikit-posthocs-0-20-0
 ```
 
 Two tests of the lens example stay skipped, because its packages take another 230 MB on such a Mac and 320 MB on Linux, and
@@ -44,6 +47,9 @@ uv run outside-truth measure examples/lens-aberrations/truth.toml --pipeline opt
 ```
 
 If `measure` says that a file "is no usable report", an older version of the tool made it: move it away.
+
+The two independent R checks of the Quade example also need base R (`Rscript`); see its
+[README](examples/quade/README.md).
 
 Then run the checks:
 

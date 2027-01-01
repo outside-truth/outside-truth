@@ -103,6 +103,8 @@ ten in the code. All 12 are fixed. Smaller findings remain open.
 - **Nothing wrong**: survey data of two states against the US Census Bureau's own table, in
   [examples/census-pums](examples/census-pums/README.md). The public package PyPUMS gives all 64 published standard
   errors. The 64 estimates, which judge our own code, agree too.
+- **Quade's post-hoc comparisons** on Conover's seven-store example, against published adjusted p-values, in
+  [examples/quade](examples/quade/README.md).
 - **Planted faults**, wrong on purpose, against NIST's
   [Statistical Reference Datasets](https://www.itl.nist.gov/div898/strd/), in
   [examples/nist-strd](examples/nist-strd/truth.toml).

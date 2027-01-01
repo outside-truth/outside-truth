@@ -1,0 +1,54 @@
+# What this example checks, against what, and where the check stops. See README.md beside it.
+
+[truth]
+name = "Quade's all-pairs comparisons on Conover's seven-store example"
+source = "https://rcompanion.org/handbook/F_11.html"
+version = "R Handbook 1.25.0, revised 2026; page retrieved 2026-12-31"
+established_by = "S. S. Mangiafico, using PMCMRplus on W. J. Conover's 1999 example"
+does_not_cover = [
+  "other datasets or incomplete blocks, missing observations, tied block ranges, or zero residual variance",
+  "the normal approximation, other adjustments, unadjusted p-values, or the omnibus Quade test",
+  "differences smaller than the tolerance: the published p-values have three decimal places",
+  "how often the package is wrong: all ten comparisons share one dataset and one adjustment",
+  "a population error rate or valid coverage of the binomial interval for these dependent cases",
+]
+directory = "data"
+read = ["{python}", "read_quade.py", "{truth}", "{cases}", "{inputs}"]
+
+[[truth.file]]
+path = "F_11.html"
+url = "https://rcompanion.org/handbook/F_11.html"
+sha256 = "3b144d86946f95765eab7c97e114e721274f207ba43c4db4521ad5ce4ab3ff72"
+
+[compare]
+# Half the last printed decimal, plus 1e-10 for floating-point rounding. From issue #2.
+relative_tolerance = 0.0
+absolute_tolerance = 0.0005000001
+
+[measure]
+minimum_cases = 5
+
+[[class]]
+name = "Quade pairwise BH-adjusted p-values"
+match = ["[A-E]-[A-E]"]
+
+[bind]
+# The reader, requirements and step are words of commands, and are bound already.
+files = ["pipeline/versions.py"]
+
+[bind.tools]
+python = ["{python}", "--version"]
+uv = ["uv", "--version"]
+"scikit-posthocs 0.20.0 and what it runs with" = [
+  "uv", "run", "--quiet", "--isolated", "--no-project", "--no-build", "--python", "3.12",
+  "--with-requirements", "requirements.txt", "python", "pipeline/versions.py",
+]
+
+[[pipeline.scikit-posthocs-0-20-0.step]]
+name = "compare"
+command = [
+  "uv", "run", "--quiet", "--isolated", "--no-project", "--no-build", "--python", "3.12",
+  "--with-requirements", "requirements.txt", "python", "pipeline/compare.py",
+  "{inputs}/sales.csv", "{results}",
+]
+output = "{results}"

@@ -72,6 +72,7 @@ jobs:
           fetch partial-correlation "NIST"
           fetch census-pums "The US Census Bureau"
           fetch unit-conversions "NIST"
+          fetch quade "The R Handbook"
 
       # This comes before the tests: `measure` leaves the examples' packages in uv's cache, and
       # their tests are skipped without them.
@@ -116,13 +117,19 @@ jobs:
           units=examples/unit-conversions/truth.toml
           expect 1 "foot_of_mercury: the truth is 40636.66, the pipeline gave 40.63" measure $units
 
-      # The two tests left out here need several hundred MB of packages. optics.yml runs them.
+          expect 0 "0 of 10 wrong" measure examples/quade/truth.toml --pipeline scikit-posthocs-0-20-0
+
+      # Two lens tests need several hundred MB of packages; optics.yml runs them.
+      # The two independent Quade checks that need Rscript can be run locally with base R.
       - name: Tests, none skipped
         run: |
           optics=examples/lens-aberrations/test_lens_aberrations.py
+          quade=examples/quade/test_quade.py
           uv run pytest \
             --deselect $optics::test_release_0_6_1_is_wrong_in_colour_only \
-            --deselect $optics::test_release_0_6_3_agrees_everywhere | tee "$RUNNER_TEMP/pytest.txt"
+            --deselect $optics::test_release_0_6_3_agrees_everywhere \
+            --deselect $quade::test_average_ranks_with_ties_in_counts_and_in_block_ranges \
+            --deselect $quade::test_full_precision_with_an_independent_r_calculation | tee "$RUNNER_TEMP/pytest.txt"
           if grep -E '[0-9]+ skipped' "$RUNNER_TEMP/pytest.txt"; then
             echo "::error::Some tests were skipped."
             exit 1
