@@ -18,11 +18,11 @@ The p-values are printed to three decimal places. The absolute tolerance from [i
 is 0.0005000001, half of the last decimal plus 1e-10 for floating-point rounding. Each unordered brand
 pair is a case. The reader splits the published answers from the sales counts passed to the pipeline.
 
-The handbook permits non-commercial reproduction with attribution and reserves for-profit reproduction
-without permission. Keep the downloaded page under the ignored `data/` folder and reports local if they
-quote its answers. The declaration fixes the SHA-256 of the page retrieved on 31 December 2026. If the
-page changes, compare its contents and provenance before proposing a new checksum. Conover is credited
-as the source of the underlying data.
+The handbook permits non-commercial reproduction with attribution. For-profit reproduction requires permission.
+Keep the downloaded page under the ignored `data/` folder and reports local if they quote its answers.
+The declaration fixes the SHA-256 of the HTML retrieved on 31 December 2026. If the original page changes,
+`fetch` refuses different bytes. Review its contents and provenance before proposing an updated SHA-256.
+Conover is credited as the source of the underlying data.
 
 ## Run it
 
